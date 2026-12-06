@@ -48,15 +48,62 @@ section.card > header {
   font-size: 0.8rem;
 }
 
-// Bold but in the text colour: blue would read as a link, and these cannot be clicked
-.average .usd,
-td.average {
+// The median is the headline figure. Bold but in the text colour: blue would read as a link,
+// and these cannot be clicked
+.median .usd,
+td.median {
   color: var(--ink);
   font-weight: 700;
 }
 
-.middle {
-  white-space: nowrap;
+.range {
+  position: relative;
+  display: block;
+  min-width: 160px;
+  height: 14px;
+
+  span {
+    position: absolute;
+  }
+
+  // Minimum to maximum
+  .whisker {
+    top: 6px;
+    height: 2px;
+    background: var(--muted);
+  }
+
+  // 25th to 75th percentile; never thinner than a line, even when both are the same
+  .box {
+    top: 2px;
+    height: 10px;
+    min-width: 2px;
+    border-radius: 3px;
+    background: #93c5fd;
+    border: 1px solid var(--primary);
+    box-sizing: border-box;
+  }
+
+  .median {
+    top: 0;
+    width: 2px;
+    height: 14px;
+    margin-left: -1px;
+    background: var(--ink);
+  }
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+
+  .range {
+    flex: 0 0 72px;
+    min-width: 72px;
+  }
 }
 
 .payroll .usd,

@@ -6,14 +6,6 @@
   }
 </ng-template>
 
-<!-- The middle half of the salaries, from the 25th to the 75th percentile, in the same format -->
-<ng-template #rangeLocalAndUsd let-from="from" let-to="to" let-fromUsd="fromUsd" let-toUsd="toUsd" let-currency="currency">
-  <span class="usd">{{ fromUsd | currency: 'USD' : 'symbol' : '1.0-0' }} – {{ toUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</span>
-  @if (currency !== 'USD') {
-    <span class="local">{{ from | currency: currency : 'symbol' : '1.0-0' }} – {{ to | currency: currency : 'symbol' : '1.0-0' }}</span>
-  }
-</ng-template>
-
 <!-- The same for payroll, in short form: $602.6M, ₹5.33B -->
 <ng-template #payrollLocalAndUsd let-amount="amount" let-usd="usd" let-currency="currency">
   <span class="usd">{{ compact(usd, 'USD') }}</span>
@@ -22,10 +14,30 @@
   }
 </ng-template>
 
+<!-- One row's salaries on the scale of its table: line from min to max, box from the 25th to the
+     75th percentile, tick on the median. The exact figures go to screen readers and to the hover. -->
+<ng-template #rangeBar let-row="row" let-rows="rows">
+  @let bar = range(row, rows);
+  <span class="range" role="img" [attr.aria-label]="bar.label" [attr.title]="bar.label">
+    <span class="whisker" [style.left.%]="bar.whiskerLeft" [style.width.%]="bar.whiskerWidth"></span>
+    <span class="box" [style.left.%]="bar.boxLeft" [style.width.%]="bar.boxWidth"></span>
+    <span class="median" [style.left.%]="bar.median"></span>
+  </span>
+</ng-template>
+
 <header class="page-title">
   <h2>Insights</h2>
   <p>
     Every figure in USD. Inside one country, its own currency underneath.
+  </p>
+  <p class="legend">
+    <span class="range" aria-hidden="true">
+      <span class="whisker" style="left: 0; width: 100%"></span>
+      <span class="box" style="left: 30%; width: 35%"></span>
+      <span class="median" style="left: 45%"></span>
+    </span>
+    Range: the line runs from the lowest salary to the highest, the box holds the middle half, the tick is
+    the median. Every row of a table shares the same USD scale.
   </p>
 </header>
 
@@ -40,10 +52,10 @@
     <p class="value" data-kpi="payroll">{{ summary()?.totalPayrollUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</p>
     <p class="hint">all countries, in USD</p>
   </article>
-  <article class="card kpi" data-kpi="average">
-    <h3>Average salary</h3>
-    <p class="value">{{ summary()?.averageSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</p>
-    <p class="hint">median {{ summary()?.medianSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }} · per year, in USD</p>
+  <article class="card kpi" data-kpi="median">
+    <h3>Median salary</h3>
+    <p class="value">{{ summary()?.medianSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</p>
+    <p class="hint">average {{ summary()?.averageSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }} · per year, in USD</p>
   </article>
   <article class="card kpi" data-kpi="largest">
     <h3>Largest market</h3>
@@ -75,11 +87,9 @@
         <tr>
           <th>Country</th>
           <th class="amount">Headcount</th>
-          <th class="amount">Min</th>
-          <th class="amount">Average</th>
           <th class="amount">Median</th>
-          <th class="amount">Middle 50%</th>
-          <th class="amount">Max</th>
+          <th class="amount">Average</th>
+          <th>Range</th>
           <th class="amount">Total payroll</th>
         </tr>
       </thead>
@@ -91,20 +101,14 @@
               {{ countryName(row.name) }}
             </td>
             <td class="amount">{{ row.headcount | number }}</td>
-            <td class="amount">
-              <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: row.minSalary, usd: row.minSalaryUsd, currency: row.currency }" />
+            <td class="amount median">
+              <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: row.medianSalary, usd: row.medianSalaryUsd, currency: row.currency }" />
             </td>
             <td class="amount average">
               <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: row.averageSalary, usd: row.averageSalaryUsd, currency: row.currency }" />
             </td>
-            <td class="amount median">
-              <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: row.medianSalary, usd: row.medianSalaryUsd, currency: row.currency }" />
-            </td>
-            <td class="amount middle">
-              <ng-container *ngTemplateOutlet="rangeLocalAndUsd; context: { from: row.p25Salary, to: row.p75Salary, fromUsd: row.p25SalaryUsd, toUsd: row.p75SalaryUsd, currency: row.currency }" />
-            </td>
-            <td class="amount">
-              <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: row.maxSalary, usd: row.maxSalaryUsd, currency: row.currency }" />
+            <td>
+              <ng-container *ngTemplateOutlet="rangeBar; context: { row, rows: byCountry() }" />
             </td>
             <td class="amount payroll">
               <ng-container *ngTemplateOutlet="payrollLocalAndUsd; context: { amount: row.totalPayroll, usd: row.totalPayrollUsd, currency: row.currency }" />
@@ -112,7 +116,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="8" class="empty">No employees.</td>
+            <td colspan="6" class="empty">No employees.</td>
           </tr>
         }
       </tbody>
@@ -121,10 +125,8 @@
           <tr>
             <td>Company total</td>
             <td class="amount">{{ summary()?.headcount | number }}</td>
-            <td></td>
-            <td class="amount average">{{ summary()?.averageSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
             <td class="amount median">{{ summary()?.medianSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
-            <td></td>
+            <td class="amount average">{{ summary()?.averageSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
             <td></td>
             <td class="amount payroll">{{ compact(summary()?.totalPayrollUsd, 'USD') }}</td>
           </tr>
@@ -157,11 +159,9 @@
           <th>Job title</th>
           <th>Department</th>
           <th class="amount">Headcount</th>
-          <th class="amount">Min</th>
-          <th class="amount">Average</th>
           <th class="amount">Median</th>
-          <th class="amount">Middle 50%</th>
-          <th class="amount">Max</th>
+          <th class="amount">Average</th>
+          <th>Range</th>
           <th class="amount">Total payroll</th>
         </tr>
       </thead>
@@ -171,20 +171,14 @@
             <td>{{ row.name }}</td>
             <td class="department">{{ departmentOf(row.name) }}</td>
             <td class="amount">{{ row.headcount | number }}</td>
-            <td class="amount">
-              <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: row.minSalary, usd: row.minSalaryUsd, currency: row.currency }" />
+            <td class="amount median">
+              <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: row.medianSalary, usd: row.medianSalaryUsd, currency: row.currency }" />
             </td>
             <td class="amount average">
               <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: row.averageSalary, usd: row.averageSalaryUsd, currency: row.currency }" />
             </td>
-            <td class="amount median">
-              <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: row.medianSalary, usd: row.medianSalaryUsd, currency: row.currency }" />
-            </td>
-            <td class="amount middle">
-              <ng-container *ngTemplateOutlet="rangeLocalAndUsd; context: { from: row.p25Salary, to: row.p75Salary, fromUsd: row.p25SalaryUsd, toUsd: row.p75SalaryUsd, currency: row.currency }" />
-            </td>
-            <td class="amount">
-              <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: row.maxSalary, usd: row.maxSalaryUsd, currency: row.currency }" />
+            <td>
+              <ng-container *ngTemplateOutlet="rangeBar; context: { row, rows: byJobTitle() }" />
             </td>
             <td class="amount payroll">
               <ng-container *ngTemplateOutlet="payrollLocalAndUsd; context: { amount: row.totalPayroll, usd: row.totalPayrollUsd, currency: row.currency }" />
@@ -192,7 +186,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="9" class="empty">No employees.</td>
+            <td colspan="7" class="empty">No employees.</td>
           </tr>
         }
       </tbody>
@@ -201,20 +195,14 @@
           <tr>
             <td colspan="2">{{ countryName(total.name) }} total</td>
             <td class="amount">{{ total.headcount | number }}</td>
-            <td class="amount">
-              <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: total.minSalary, usd: total.minSalaryUsd, currency: total.currency }" />
+            <td class="amount median">
+              <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: total.medianSalary, usd: total.medianSalaryUsd, currency: total.currency }" />
             </td>
             <td class="amount average">
               <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: total.averageSalary, usd: total.averageSalaryUsd, currency: total.currency }" />
             </td>
-            <td class="amount median">
-              <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: total.medianSalary, usd: total.medianSalaryUsd, currency: total.currency }" />
-            </td>
-            <td class="amount middle">
-              <ng-container *ngTemplateOutlet="rangeLocalAndUsd; context: { from: total.p25Salary, to: total.p75Salary, fromUsd: total.p25SalaryUsd, toUsd: total.p75SalaryUsd, currency: total.currency }" />
-            </td>
-            <td class="amount">
-              <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: total.maxSalary, usd: total.maxSalaryUsd, currency: total.currency }" />
+            <td>
+              <ng-container *ngTemplateOutlet="rangeBar; context: { row: total, rows: byJobTitle() }" />
             </td>
             <td class="amount payroll">
               <ng-container *ngTemplateOutlet="payrollLocalAndUsd; context: { amount: total.totalPayroll, usd: total.totalPayrollUsd, currency: total.currency }" />
@@ -240,11 +228,9 @@
         <tr>
           <th>Department</th>
           <th class="amount">Headcount</th>
-          <th class="amount">Min</th>
-          <th class="amount">Average</th>
           <th class="amount">Median</th>
-          <th class="amount">Middle 50%</th>
-          <th class="amount">Max</th>
+          <th class="amount">Average</th>
+          <th>Range</th>
           <th>Share of payroll</th>
           <th class="amount">Total payroll</th>
         </tr>
@@ -254,11 +240,11 @@
           <tr>
             <td>{{ row.name }}</td>
             <td class="amount">{{ row.headcount | number }}</td>
-            <td class="amount">{{ row.minSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
-            <td class="amount average">{{ row.averageSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
             <td class="amount median">{{ row.medianSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
-            <td class="amount middle">{{ row.p25SalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }} – {{ row.p75SalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
-            <td class="amount">{{ row.maxSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
+            <td class="amount average">{{ row.averageSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
+            <td>
+              <ng-container *ngTemplateOutlet="rangeBar; context: { row, rows: byDepartment() }" />
+            </td>
             <td class="share">
               <span class="bar"><span [style.width.%]="shareOfPayroll(row)"></span></span>
               {{ shareOfPayroll(row) | number: '1.1-1' }}%
@@ -271,10 +257,8 @@
         <tr>
           <td>Company total</td>
           <td class="amount">{{ summary()?.headcount | number }}</td>
-          <td></td>
-          <td class="amount average">{{ summary()?.averageSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
           <td class="amount median">{{ summary()?.medianSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
-          <td></td>
+          <td class="amount average">{{ summary()?.averageSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
           <td></td>
           <td></td>
           <td class="amount payroll">{{ compact(summary()?.totalPayrollUsd, 'USD') }}</td>

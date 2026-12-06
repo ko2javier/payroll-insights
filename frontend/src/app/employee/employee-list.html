@@ -14,12 +14,12 @@
     <p class="value" data-kpi="countries">{{ summary()?.countries }}</p>
     <p class="hint">each paid in its own currency</p>
   </article>
-  <article class="card kpi" data-kpi="average">
-    <h3>Average salary</h3>
+  <article class="card kpi" data-kpi="median">
+    <h3>Median salary</h3>
     <p class="value">
-      {{ summary()?.averageSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}
+      {{ summary()?.medianSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}
     </p>
-    <p class="hint">median {{ summary()?.medianSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }} · per year, in USD</p>
+    <p class="hint">average {{ summary()?.averageSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }} · per year, in USD</p>
   </article>
   <article class="card kpi">
     <h3>Annual payroll</h3>

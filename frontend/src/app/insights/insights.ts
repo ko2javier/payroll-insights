@@ -6,6 +6,18 @@ import { CatalogService } from '../catalog/catalog.service';
 import { CompanySummary, LocalStats, UsdStats } from './insights.model';
 import { InsightsService } from './insights.service';
 
+const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+
+// Positions in % of the bar width, and the figures in words
+interface RangeBar {
+  whiskerLeft: number;
+  whiskerWidth: number;
+  boxLeft: number;
+  boxWidth: number;
+  median: number;
+  label: string;
+}
+
 @Component({
   selector: 'app-insights',
   imports: [CurrencyPipe, DecimalPipe, NgTemplateOutlet],
@@ -87,6 +99,26 @@ export class Insights implements OnInit {
 
   protected departmentOf(jobTitle: string): string {
     return this.catalog()?.jobTitles.find((title) => title.name === jobTitle)?.department ?? '';
+  }
+
+  // Where each mark of a range bar goes, as a % of the bar. The scale runs from the lowest salary in the
+  // table to the highest, in USD so that rows in different currencies can be compared.
+  protected range(row: UsdStats, rows: UsdStats[]): RangeBar {
+    const low = Math.min(...rows.map((r) => r.minSalaryUsd));
+    const high = Math.max(...rows.map((r) => r.maxSalaryUsd));
+    // Multiplying before dividing keeps round figures round: 30,000 of 100,000 is 30, not 30.000000000000004
+    const at = (usd: number) => (high > low ? Math.round(((usd - low) * 10000) / (high - low)) / 100 : 50);
+    const usd = (amount: number) => USD.format(amount);
+    return {
+      whiskerLeft: at(row.minSalaryUsd),
+      whiskerWidth: at(row.maxSalaryUsd) - at(row.minSalaryUsd),
+      boxLeft: at(row.p25SalaryUsd),
+      boxWidth: at(row.p75SalaryUsd) - at(row.p25SalaryUsd),
+      median: at(row.medianSalaryUsd),
+      label:
+        `Min ${usd(row.minSalaryUsd)} · 25th percentile ${usd(row.p25SalaryUsd)} · ` +
+        `median ${usd(row.medianSalaryUsd)} · 75th percentile ${usd(row.p75SalaryUsd)} · max ${usd(row.maxSalaryUsd)}`,
+    };
   }
 
   // Percentage of the company payroll, for the bar next to each department.
