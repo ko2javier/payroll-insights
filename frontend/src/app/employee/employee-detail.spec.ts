@@ -30,10 +30,16 @@ const softwareEngineersInGermany: LocalStats = {
   minSalary: 40000,
   maxSalary: 60000,
   averageSalary: 50000,
+  p25Salary: 45000,
+  medianSalary: 50000,
+  p75Salary: 55000,
   totalPayroll: 150000,
   minSalaryUsd: 44796,
   maxSalaryUsd: 67194,
   averageSalaryUsd: 55995,
+  p25SalaryUsd: 50396,
+  medianSalaryUsd: 55995,
+  p75SalaryUsd: 61595,
   totalPayrollUsd: 167985,
 };
 

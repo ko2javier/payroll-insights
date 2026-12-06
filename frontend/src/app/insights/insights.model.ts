@@ -8,10 +8,16 @@ export interface LocalStats {
   minSalary: number;
   maxSalary: number;
   averageSalary: number;
+  p25Salary: number;
+  medianSalary: number;
+  p75Salary: number;
   totalPayroll: number;
   minSalaryUsd: number;
   maxSalaryUsd: number;
   averageSalaryUsd: number;
+  p25SalaryUsd: number;
+  medianSalaryUsd: number;
+  p75SalaryUsd: number;
   totalPayrollUsd: number;
 }
 
@@ -22,6 +28,9 @@ export interface UsdStats {
   minSalaryUsd: number;
   maxSalaryUsd: number;
   averageSalaryUsd: number;
+  p25SalaryUsd: number;
+  medianSalaryUsd: number;
+  p75SalaryUsd: number;
   totalPayrollUsd: number;
 }
 
@@ -30,5 +39,6 @@ export interface CompanySummary {
   headcount: number;
   countries: number;
   averageSalaryUsd: number;
+  medianSalaryUsd: number;
   totalPayrollUsd: number;
 }

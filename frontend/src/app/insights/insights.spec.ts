@@ -15,10 +15,16 @@ function local(name: string, currency: string, averageSalary: number, averageSal
     minSalary: averageSalary,
     maxSalary: averageSalary,
     averageSalary,
+    p25Salary: averageSalary,
+    medianSalary: averageSalary,
+    p75Salary: averageSalary,
     totalPayroll: averageSalary,
     minSalaryUsd: averageSalaryUsd,
     maxSalaryUsd: averageSalaryUsd,
     averageSalaryUsd,
+    p25SalaryUsd: averageSalaryUsd,
+    medianSalaryUsd: averageSalaryUsd,
+    p75SalaryUsd: averageSalaryUsd,
     totalPayrollUsd: averageSalaryUsd,
   };
 }
@@ -29,12 +35,32 @@ const engineering: UsdStats = {
   minSalaryUsd: 28474,
   maxSalaryUsd: 238900,
   averageSalaryUsd: 82137,
+  p25SalaryUsd: 56210,
+  medianSalaryUsd: 74480,
+  p75SalaryUsd: 101350,
   totalPayrollUsd: 308178714,
 };
 
 const unitedStates: LocalStats = { ...local('US', 'USD', 104545, 104545), headcount: 2480 };
 
-const summary = { headcount: 10001, countries: 7, averageSalaryUsd: 60263, totalPayrollUsd: 602688723 };
+const summary = {
+  headcount: 10001,
+  countries: 7,
+  averageSalaryUsd: 60263,
+  medianSalaryUsd: 58940,
+  totalPayrollUsd: 602688723,
+};
+
+// Germany with a median and a middle half that differ from its average
+const germany: LocalStats = {
+  ...local('DE', 'EUR', 50000, 55995),
+  p25Salary: 42000,
+  medianSalary: 48000,
+  p75Salary: 56000,
+  p25SalaryUsd: 47036,
+  medianSalaryUsd: 53755,
+  p75SalaryUsd: 62714,
+};
 
 describe('Insights', () => {
   let fixture: ComponentFixture<Insights>;
@@ -59,7 +85,7 @@ describe('Insights', () => {
 
   beforeEach(async () => {
     service = {
-      byCountry: vi.fn().mockReturnValue(of([local('DE', 'EUR', 50000, 55995), unitedStates])),
+      byCountry: vi.fn().mockReturnValue(of([germany, unitedStates])),
       byJobTitleIn: vi.fn().mockReturnValue(of([local('HR Manager', 'USD', 90000, 90000)])),
       byDepartment: vi.fn().mockReturnValue(of([engineering])),
       summary: vi.fn().mockReturnValue(of(summary)),
@@ -164,6 +190,30 @@ describe('Insights', () => {
     const average = germany.querySelector('td.average') as HTMLElement;
     const lines = [...average.querySelectorAll('span')].map((span) => span.textContent?.trim());
     expect(lines).toEqual(['$55,995', '€50,000']);
+  });
+
+  it('shows the median and the middle half of each country, USD on top', () => {
+    // Then
+    const rows = [...fixture.nativeElement.querySelectorAll('#by-country tbody tr')] as HTMLElement[];
+    const row = rows.find((tr) => tr.querySelector('.badge')?.textContent?.trim() === 'DE')!;
+    const lines = (cell: string) =>
+      [...row.querySelectorAll(`td.${cell} span`)].map((span) => span.textContent?.replace(/\s+/g, ' ').trim());
+    expect(lines('median')).toEqual(['$53,755', '€48,000']);
+    expect(lines('middle')).toEqual(['$47,036 – $62,714', '€42,000 – €56,000']);
+  });
+
+  it('shows the median and the middle half of each department in USD', () => {
+    // Then
+    const engineeringRow = text('#by-department tbody');
+    expect(engineeringRow).toContain('$74,480');
+    expect(engineeringRow).toContain('$56,210 – $101,350');
+  });
+
+  it('gives the company median next to the average', () => {
+    // Then
+    expect(text('[data-kpi=average]')).toContain('median $58,940');
+    expect(text('#by-country tfoot')).toContain('$58,940');
+    expect(text('#by-department tfoot')).toContain('$58,940');
   });
 
   it('lists the countries with the most employees first', () => {
