@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
-import { vi } from 'vitest';
+import { of, Subject } from 'rxjs';
+import { afterEach, vi } from 'vitest';
 
 import { provideTestCatalog } from '../catalog/catalog.testing';
 import { InsightsService } from '../insights/insights.service';
@@ -48,6 +48,13 @@ describe('EmployeeList', () => {
     select.value = value;
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
+  }
+
+  // Types into the search box as a person would: one input event, no Enter
+  function type(text: string) {
+    const input = element<HTMLInputElement>('input[name=search]');
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
   }
 
   function lastFilters() {
@@ -199,6 +206,98 @@ describe('EmployeeList', () => {
     expect(element('[data-kpi=median]').textContent).toContain('$58,940');
     expect(element('[data-kpi=median]').textContent).toContain('average $60,263');
     expect(element('[data-kpi=payroll]').textContent).toContain('$602.7M');
+  });
+
+  describe('while typing', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('searches once three letters are in and the typing stops for 300 ms', async () => {
+      // Given
+      await render(pageOf([ana]));
+      vi.useFakeTimers();
+
+      // When: two letters, then a third
+      type('an');
+      vi.advanceTimersByTime(300);
+      const afterTwoLetters = lastFilters();
+      type('ana');
+      vi.advanceTimersByTime(299);
+      const beforeTheTypingStops = lastFilters();
+      vi.advanceTimersByTime(1);
+
+      // Then
+      expect(afterTwoLetters).toEqual({ sort: 'desc', page: 0 });
+      expect(beforeTheTypingStops).toEqual({ sort: 'desc', page: 0 });
+      expect(lastFilters()).toEqual({ search: 'ana', sort: 'desc', page: 0 });
+    });
+
+    it('shows everyone again when the search box is emptied', async () => {
+      // Given
+      await render(pageOf([ana]));
+      vi.useFakeTimers();
+      type('ana');
+      vi.advanceTimersByTime(300);
+      const whileSearching = lastFilters();
+
+      // When
+      type('');
+      vi.advanceTimersByTime(300);
+
+      // Then
+      expect(whileSearching).toEqual({ search: 'ana', sort: 'desc', page: 0 });
+      expect(lastFilters()).toEqual({ sort: 'desc', page: 0 });
+    });
+
+    it('does not ask again when the text ends up the same', async () => {
+      // Given
+      await render(pageOf([ana]));
+      vi.useFakeTimers();
+      type('ana');
+      vi.advanceTimersByTime(300);
+      const calls = list.mock.calls.length;
+
+      // When: a space typed and deleted
+      type('ana ');
+      vi.advanceTimersByTime(300);
+
+      // Then
+      expect(lastFilters()).toEqual({ search: 'ana', sort: 'desc', page: 0 });
+      expect(list.mock.calls.length).toBe(calls);
+    });
+  });
+
+  it('searches a short name like Li at once with Enter', async () => {
+    // Given
+    await render(pageOf([ana]));
+    element<HTMLInputElement>('input[name=search]').value = 'li';
+
+    // When
+    element<HTMLFormElement>('form').dispatchEvent(new Event('submit'));
+
+    // Then
+    expect(lastFilters()).toEqual({ search: 'li', sort: 'desc', page: 0 });
+  });
+
+  it('keeps only the answer to the latest search when an older one arrives late', async () => {
+    // Given: the answer for "gar" is slow, the one for "garcia" fast
+    await render(pageOf([ana]));
+    const gar = new Subject<EmployeePage>();
+    const garcia = new Subject<EmployeePage>();
+    list.mockReturnValueOnce(gar).mockReturnValueOnce(garcia);
+    const search = (text: string) => {
+      element<HTMLInputElement>('input[name=search]').value = text;
+      element<HTMLFormElement>('form').dispatchEvent(new Event('submit'));
+    };
+
+    // When
+    search('gar');
+    search('garcia');
+    garcia.next(pageOf([{ ...ana, id: 2, fullName: 'Lola Garcia' }]));
+    gar.next(pageOf([{ ...ana, id: 3, fullName: 'Edgar Ramos' }]));
+    fixture.detectChanges();
+
+    // Then
+    expect(element('tbody .name').textContent?.trim()).toBe('Lola Garcia');
   });
 
   it('resets the search and every filter at once', async () => {
