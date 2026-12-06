@@ -7,7 +7,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Use the in-memory SQLite from application-test.properties instead of looking for H2
+// Use the PostgreSQL container from application-test.properties instead of looking for H2
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class CountryRepositoryTest {

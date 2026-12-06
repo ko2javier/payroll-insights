@@ -10,7 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-// Every figure is computed by SQLite, and each salary is converted to USD before it is aggregated.
+// Every figure is computed by PostgreSQL, and each salary is converted to USD before it is aggregated.
+// A null parameter needs a CAST: PostgreSQL can't tell its type from "IS NULL" alone.
 // GROUP BY repeats the expression instead of the alias: "name" would resolve to the country.name column.
 @Service
 @Transactional(readOnly = true)
@@ -43,7 +44,7 @@ public class InsightsService {
 
     public List<LocalStats> byCountry(String jobTitle) {
         String displayName = jobTitle == null || jobTitle.isBlank() ? null : jobTitle(jobTitle).displayName();
-        return jdbc.sql(LOCAL_AND_USD.formatted("e.country_code", ":jobTitle IS NULL OR e.job_title = :jobTitle"))
+        return jdbc.sql(LOCAL_AND_USD.formatted("e.country_code", "CAST(:jobTitle AS VARCHAR) IS NULL OR e.job_title = :jobTitle"))
                 .param("jobTitle", displayName)
                 .query(LocalStats.class)
                 .list();

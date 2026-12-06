@@ -8,10 +8,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Its own in-memory database, so the seeded employees don't leak into other tests
+// Its own database container, so the seeded employees don't leak into other tests
 @SpringBootTest(properties = {
         "seed.employees=25",
-        "spring.datasource.url=jdbc:sqlite:file:seeder-test?mode=memory&cache=shared&${sqlite.url-params}"
+        "spring.datasource.url=jdbc:tc:postgresql:18.7:///seeder?TC_DAEMON=true"
 })
 class EmployeeSeederTest {
 

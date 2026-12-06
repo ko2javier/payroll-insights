@@ -15,12 +15,10 @@ RUN ./gradlew --no-daemon bootJar -x test
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-# Non-root user. /data holds the SQLite file: it must belong to that user, or SQLite cannot create it
-# (SQLITE_CANTOPEN). A named volume mounted there starts with these owners.
-RUN addgroup -S app && adduser -S app -G app && mkdir /data && chown app:app /data
+# Non-root user
+RUN addgroup -S app && adduser -S app -G app
 COPY --from=build /workspace/build/libs/*-SNAPSHOT.jar app.jar
 USER app
 
-ENV DB_PATH=/data/salary.db
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

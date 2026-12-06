@@ -1,13 +1,33 @@
 # docker compose up --build  →  http://localhost:8095
 services:
+  db:
+    image: postgres:18.7-alpine
+    # No ports: only the backend reaches it, on the internal network
+    environment:
+      POSTGRES_DB: payroll
+      POSTGRES_USER: payroll
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-payroll}
+    volumes:
+      - payroll-data:/var/lib/postgresql
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "payroll", "-d", "payroll"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   backend:
     build: ./backend
     # No ports: only the frontend's nginx reaches it, on the internal network
     environment:
-      DB_PATH: /data/salary.db
+      DB_URL: jdbc:postgresql://db:5432/payroll
+      DB_USER: payroll
+      DB_PASSWORD: ${DB_PASSWORD:-payroll}
       JAVA_TOOL_OPTIONS: -Xmx384m
-    volumes:
-      - salary-data:/data
+    depends_on:
+      db:
+        condition: service_healthy
     mem_limit: 512m
     restart: unless-stopped
     healthcheck:
@@ -28,4 +48,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  salary-data:
+  payroll-data:

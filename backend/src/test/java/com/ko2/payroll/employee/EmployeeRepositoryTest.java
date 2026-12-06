@@ -14,7 +14,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Use the in-memory SQLite from application-test.properties instead of looking for H2
+// Use the PostgreSQL container from application-test.properties instead of looking for H2
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class EmployeeRepositoryTest {
@@ -69,7 +69,7 @@ class EmployeeRepositoryTest {
         // Then
         assertThat(row.get("job_title")).isEqualTo("HR Manager");
         assertThat(row.get("department")).isEqualTo("Human Resources");
-        assertThat(row.get("hire_date")).isEqualTo("2024-01-15");
+        assertThat(row.get("hire_date")).hasToString("2024-01-15");
     }
 
     private void readFromTheDatabaseNotFromMemory() {
