@@ -23,7 +23,7 @@ Every feature below exists to answer one of these. Anything that doesn't is out 
 ## Scope (in)
 - **Employee management:** create, edit and delete an employee (hard delete, confirmed in the UI). Validation: required fields, salary > 0, unique email, hire date not in the future, country / department / job title from the known lists.
 - **Employee list:** search by name, filter by country, department and job title, sort by salary (in USD when no country is selected). Server-side pagination. *(Q6)*
-- **Salary insights:** min / max / average / headcount / total payroll grouped by country, department, and job title within a country. Calculated in SQL, not in application code. *(Q1–Q5)*
+- **Salary insights:** min / max / average / median / 25th and 75th percentiles / headcount / total payroll grouped by country, department, and job title within a country. Calculated in SQL, not in application code. *(Q1–Q5)*
 - **Seed script:** reproducible load of 10,000 employees (fixed random seed) across at least five countries with different currencies, and the fixed lists of departments and job titles.
 - **Deployed app + demo video.**
 
@@ -47,7 +47,6 @@ Salaries are stored as **integers in whole currency units**: annual gross pay do
 - **Payroll, taxes and deductions:** rules differ per country and are a different product. We work with gross salary only.
 - **Salary history / audit log:** useful for real HR, but it changes the data model (history tables). v1 overwrites the current salary, and a deleted employee is gone.
 - **Live exchange rates:** depends on an external service and makes figures change by themselves. Fixed rates are enough to compare.
-- **Median and percentiles:** more useful than the average for pay, but SQLite has no built-in function for them; they need window functions. First candidate for the next iteration.
 - **Excel import/export:** the seed covers the data load for now. A real migration off Excel would need import first.
 - **Accent-insensitive name search:** SQLite's `lower()` only handles ASCII, so "jose" does not find "José". Improvement: a `search_name` column normalized in Java (NFD without marks, lower case with `Locale.ROOT`), computed on save and used by the search. Out of scope because the seed uses no accents and the impact is minimal.
 
