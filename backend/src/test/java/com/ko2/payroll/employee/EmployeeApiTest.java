@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -20,11 +21,13 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 // Every test rolls back, so each one starts from the same database
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(roles = "HR_MANAGER")
 @Transactional
 class EmployeeApiTest {
 
@@ -107,6 +110,7 @@ class EmployeeApiTest {
 
         // When
         MvcTestResult response = mvc.post().uri("/api/employees")
+                .with(csrf())
                 .header("Accept-Language", "es-ES")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(employee))
@@ -245,7 +249,7 @@ class EmployeeApiTest {
         String location = post(json.writeValueAsString(anaGarcia())).getResponse().getHeader("Location");
 
         // When
-        MvcTestResult response = mvc.delete().uri(location).exchange();
+        MvcTestResult response = mvc.delete().uri(location).with(csrf()).exchange();
 
         // Then
         assertThat(response).hasStatus(HttpStatus.NO_CONTENT);
@@ -258,7 +262,7 @@ class EmployeeApiTest {
         String idThatDoesNotExist = "/api/employees/999999";
 
         // When
-        MvcTestResult response = mvc.delete().uri(idThatDoesNotExist).exchange();
+        MvcTestResult response = mvc.delete().uri(idThatDoesNotExist).with(csrf()).exchange();
 
         // Then
         assertThat(response).hasStatus(HttpStatus.NOT_FOUND);
@@ -277,6 +281,7 @@ class EmployeeApiTest {
 
     private MvcTestResult post(String json) {
         return mvc.post().uri("/api/employees")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json)
                 .exchange();
@@ -284,6 +289,7 @@ class EmployeeApiTest {
 
     private MvcTestResult put(String uri, String json) {
         return mvc.put().uri(uri)
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json)
                 .exchange();

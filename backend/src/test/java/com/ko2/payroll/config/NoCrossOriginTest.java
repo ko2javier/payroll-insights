@@ -1,0 +1,35 @@
+package com.ko2.payroll.config;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// The app and the API share one origin, in production behind nginx and in development behind the
+// Angular dev server's proxy. No other origin gets the browser's permission to call the API.
+@SpringBootTest
+@AutoConfigureMockMvc
+class NoCrossOriginTest {
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @Test
+    void noOtherOriginMayCallTheApi() {
+        // Given: even the Angular dev server's own origin, which now goes through the proxy
+        String otherOrigin = "http://localhost:4200";
+
+        // When
+        MvcTestResult response = mvc.options().uri("/api/employees/1")
+                .header("Origin", otherOrigin)
+                .header("Access-Control-Request-Method", "PUT")
+                .exchange();
+
+        // Then
+        assertThat(response).headers().doesNotContainHeader("Access-Control-Allow-Origin");
+    }
+}
