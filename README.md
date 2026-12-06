@@ -63,8 +63,8 @@ In development the browser calls the backend on another port, so the backend all
 ## Tests
 
 ```bash
-cd backend && ./gradlew test                 # 108 tests, needs Docker
-cd frontend && npx ng test --watch=false     # 60 tests
+cd backend && ./gradlew test                 # 110 tests, needs Docker
+cd frontend && npx ng test --watch=false     # 62 tests
 ```
 
 Written test-first: the history shows each feature as a `test:` commit in red followed by a `feat:` commit in green. The figures are computed in SQL, so mocking the repository would test nothing: they are tested against a small dataset in a throwaway PostgreSQL container, where the expected numbers can be worked out by hand. The 10,000-row seed is never used in tests.
@@ -88,6 +88,6 @@ REQUIREMENTS.md  goal, the six questions, scope, assumptions, what is out of sco
 
 ## Decisions and limits
 
-- [REQUIREMENTS.md](REQUIREMENTS.md): scope, assumptions, and what was left out on purpose (login, salary history, live exchange rates, accent-insensitive search), each with the reason.
-- [docs/decisions/](docs/decisions/): seed data, salary bands, seed execution, performance.
+- [REQUIREMENTS.md](REQUIREMENTS.md): scope, assumptions, and what was left out on purpose (login, salary history, live exchange rates), each with the reason.
+- [docs/decisions/](docs/decisions/): seed data, salary bands, seed execution, performance, PostgreSQL, accent-insensitive search.
 - [docs/deployment.md](docs/deployment.md): deployment, backups, CI and possible improvements, such as continuous deployment.
