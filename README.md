@@ -38,9 +38,9 @@ Employees are created, edited and removed from the same screen: `POST`, `PUT` an
 | Layer | Technology |
 |---|---|
 | Backend | Java 21, Spring Boot 4, Spring Data JPA for the employees, `JdbcClient` and plain SQL for the figures, Flyway |
-| Database | SQLite, in a Docker volume |
+| Database | PostgreSQL 18 ([why](docs/decisions/0005-postgresql.md)) |
 | Frontend | Angular 22 (standalone components, signals, zoneless), reactive forms |
-| Tests | JUnit 5, AssertJ and MockMvc; Vitest for Angular |
+| Tests | JUnit 5, AssertJ, MockMvc and Testcontainers (real PostgreSQL); Vitest for Angular |
 | Delivery | Docker Compose (nginx serves Angular and forwards `/api/`), GitHub Actions CI |
 
 ## Develop without Docker
@@ -63,17 +63,17 @@ In development the browser calls the backend on another port, so the backend all
 ## Tests
 
 ```bash
-cd backend && ./gradlew test                 # 109 tests
-cd frontend && npx ng test --watch=false     # 55 tests
+cd backend && ./gradlew test                 # 108 tests, needs Docker
+cd frontend && npx ng test --watch=false     # 57 tests
 ```
 
-Written test-first: the history shows each feature as a `test:` commit in red followed by a `feat:` commit in green. The figures are computed in SQL, so mocking the repository would test nothing: they are tested against a small dataset in a throwaway SQLite database, where the expected numbers can be worked out by hand. The 10,000-row seed is never used in tests.
+Written test-first: the history shows each feature as a `test:` commit in red followed by a `feat:` commit in green. The figures are computed in SQL, so mocking the repository would test nothing: they are tested against a small dataset in a throwaway PostgreSQL container, where the expected numbers can be worked out by hand. The 10,000-row seed is never used in tests.
 
 GitHub Actions runs the backend tests, the frontend tests and the production build on every push.
 
 ## Performance
 
-Measured on the deployed server with the 10,000 employees: every list and summary endpoint answers with a median between 8 and 56 ms, against a target of 300 ms. Filtering, sorting, pagination and grouping all happen in SQLite, with indexes on the filtered columns. Details, query plans and where it would stop scaling: [0004 — Performance](docs/decisions/0004-performance.md).
+Measured on the first version, still on SQLite, with the 10,000 employees: every list and summary endpoint answered with a median between 8 and 56 ms, against a target of 300 ms. Filtering, sorting, pagination and grouping all happen in the database, with indexes on the filtered columns. To be measured again on PostgreSQL. Details, query plans and where it would stop scaling: [0004 — Performance](docs/decisions/0004-performance.md).
 
 ## Repository
 

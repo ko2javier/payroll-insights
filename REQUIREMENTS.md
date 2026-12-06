@@ -40,7 +40,7 @@ Salaries are stored as **integers in whole currency units**: annual gross pay do
 - Cross-country figures are converted to one **reporting currency (USD)** using a **fixed rate per country**, stored in the database. Rates are set once and not updated live.
 - Conversion is applied **per employee, before aggregating**. Averaging local amounts first and converting afterwards gives wrong results as soon as a group spans more than one country.
 - A single HR Manager uses the tool; there is no concurrent editing conflict to solve.
-- Stack: Java + Spring Boot, SQLite, Angular.
+- Stack: Java + Spring Boot, PostgreSQL ([0005](docs/decisions/0005-postgresql.md); the first version used SQLite), Angular.
 
 ## Out of scope (and why)
 - **Login and roles:** there is one persona, the HR Manager. Auth adds work that answers none of the questions above. It would be the first thing to add before real use.
@@ -53,5 +53,5 @@ Salaries are stored as **integers in whole currency units**: annual gross pay do
 
 ## Non-functional
 - **Performance:** list and summary endpoints answer in under 300 ms with 10,000 rows on the deployed server. Pagination, filtering and grouping run in the database, with indexes on the filtered columns (country, department, job title).
-- **Tests:** written test-first. Validation is covered by plain unit tests. The summary queries live in SQL, so mocking the repository would test nothing: they are tested against a small fixed dataset in a throwaway SQLite database, where the expected figures can be worked out by hand. Fast and deterministic, never the 10,000-row seed.
+- **Tests:** written test-first. Validation is covered by plain unit tests. The summary queries live in SQL, so mocking the repository would test nothing: they are tested against a small fixed dataset in a throwaway PostgreSQL container, where the expected figures can be worked out by hand. Fast and deterministic, never the 10,000-row seed.
 - **Delivery:** incremental commits that show the test-first cycle, deployed with Docker.

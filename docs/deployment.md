@@ -17,12 +17,12 @@ backend reports healthy; the frontend waits for it.
 |---|---|
 | App | `http://localhost:8095` (change it with `FRONTEND_PORT=9000 docker compose up --build`) |
 | API | the same origin, under `/api/` (nginx forwards it to the backend) |
-| Data | named volume `salary-data`, file `/data/salary.db` inside the backend container |
+| Data | PostgreSQL 18 in the `db` service, named volume `payroll-data`; no published port |
 
 Useful commands:
 
 ```bash
-docker compose ps                   # both services, backend should say "healthy"
+docker compose ps                   # db and backend should say "healthy"
 docker compose logs -f backend      # "Seeded 10000 employees" on the first start only
 docker compose down                 # stop, keep the data
 docker compose down -v              # stop and delete the data: the next start seeds again
@@ -34,7 +34,7 @@ docker compose down -v              # stop and delete the data: the next start s
 browser ──► nginx (frontend container, port 80, published on 127.0.0.1:8095)
               ├── /         Angular files; unknown paths fall back to index.html
               └── /api/     proxied to http://backend:8080/api/  (internal network only)
-                              └── Spring Boot + SQLite on the volume
+                              └── Spring Boot ──► PostgreSQL (db, internal network only)
 ```
 
 - The backend publishes **no port**: only nginx can reach it. Swagger UI and `/actuator` are
@@ -143,31 +143,23 @@ docker compose up --build -d     # rebuilds the images; the volume and its data 
 
 ## Back up and restore the data
 
-The whole database is one SQLite file in the `salary-data` volume.
+`pg_dump` takes a consistent copy while the backend keeps running.
 
 ```bash
-# Back up (stop first so the file is not copied halfway through a write)
-docker compose stop backend
-docker run --rm -v payroll-insights_salary-data:/data -v "$PWD":/backup alpine \
-  cp /data/salary.db /backup/salary-$(date +%F).db
-docker compose start backend
+# Back up
+docker compose exec -T db pg_dump -U payroll -Fc payroll > payroll-$(date +%F).dump
 
-# Restore
+# Restore (replaces what is in the database)
 docker compose stop backend
-docker run --rm -v payroll-insights_salary-data:/data -v "$PWD":/backup alpine \
-  sh -c 'cp /backup/salary-YYYY-MM-DD.db /data/salary.db && chown 100:101 /data/salary.db'
+docker compose exec -T db pg_restore -U payroll -d payroll --clean --if-exists < payroll-YYYY-MM-DD.dump
 docker compose start backend
 ```
-
-The volume name starts with the folder the repository was cloned into (`payroll-insights_` above);
-`docker volume ls` shows the exact name. The `chown` gives the file back to the backend's non-root
-user.
 
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push and pull request:
 
-- **Backend:** `./gradlew test` (JUnit, against SQLite).
+- **Backend:** `./gradlew test` (JUnit, against PostgreSQL in a Testcontainers container).
 - **Frontend:** `npm ci`, `ng test` (Vitest) and the production `ng build`.
 
 A failing backend run keeps its HTML test report as a downloadable artifact.
@@ -178,6 +170,5 @@ A failing backend run keeps its HTML test report as a downloadable artifact.
   `docker compose up --build -d`). The next step: CI builds both images, pushes them to a registry
   tagged with the commit, and a deploy job pulls that exact tag on the server and waits for the
   health check. Left out on purpose: it needs server credentials stored as repository secrets.
-- **Scheduled backups** of the SQLite file (the commands above, run by cron and copied off the
-  server).
+- **Scheduled backups** (the `pg_dump` above, run by cron and copied off the server).
 

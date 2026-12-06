@@ -1,7 +1,7 @@
 # 0004 — Performance: what makes it fast enough, and the measurements
 
 **Date:** 2026-11-07
-**Status:** accepted
+**Status:** accepted. Measured on SQLite; the database is PostgreSQL since [0005](0005-postgresql.md), and these figures have to be taken again.
 **Requirement:** [REQUIREMENTS.md](../../REQUIREMENTS.md), *Non-functional*: list and summary endpoints under 300 ms with 10,000 rows on the deployed server.
 
 No performance figure was given. **300 ms is our own target**: below that, a click on a filter feels immediate.
