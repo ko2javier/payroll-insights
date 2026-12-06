@@ -8,9 +8,15 @@ public record LocalStats(
         long minSalary,
         long maxSalary,
         long averageSalary,
+        long p25Salary,
+        long medianSalary,
+        long p75Salary,
         long totalPayroll,
         long minSalaryUsd,
         long maxSalaryUsd,
         long averageSalaryUsd,
+        long p25SalaryUsd,
+        long medianSalaryUsd,
+        long p75SalaryUsd,
         long totalPayrollUsd) {
 }

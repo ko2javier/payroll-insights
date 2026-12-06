@@ -5,5 +5,6 @@ public record CompanySummary(
         long headcount,
         long countries,
         long averageSalaryUsd,
+        long medianSalaryUsd,
         long totalPayrollUsd) {
 }

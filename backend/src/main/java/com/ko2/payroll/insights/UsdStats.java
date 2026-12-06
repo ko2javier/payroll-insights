@@ -7,5 +7,8 @@ public record UsdStats(
         long minSalaryUsd,
         long maxSalaryUsd,
         long averageSalaryUsd,
+        long p25SalaryUsd,
+        long medianSalaryUsd,
+        long p75SalaryUsd,
         long totalPayrollUsd) {
 }
