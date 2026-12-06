@@ -31,7 +31,15 @@
 <section class="card">
   <div class="filters">
     <form class="search" (submit)="onSearch($event, search.value)">
-      <input #search name="search" type="search" placeholder="Search by name" [value]="filters().search ?? ''" />
+      <input
+        #search
+        name="search"
+        type="search"
+        placeholder="Search by name"
+        aria-label="Search by name, from three letters"
+        [value]="filters().search ?? ''"
+        (input)="onType(search.value)"
+      />
     </form>
 
     <select name="country" [value]="filters().country ?? ''" (change)="onFilter('country', $event)">

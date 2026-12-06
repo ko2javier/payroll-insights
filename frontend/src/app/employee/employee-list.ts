@@ -1,6 +1,7 @@
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { debounceTime, filter, map, Subject, switchMap } from 'rxjs';
 
 import { CatalogService } from '../catalog/catalog.service';
 import { CompanySummary } from '../insights/insights.model';
@@ -11,6 +12,10 @@ import { EmployeeService } from './employee.service';
 import { initials } from './initials';
 
 const NO_FILTERS: EmployeeFilters = { sort: 'desc', page: 0 };
+
+// Search while typing: from three letters on, once the typing stops. Enter searches at once, shorter too.
+const MIN_SEARCH_LENGTH = 3;
+const TYPING_PAUSE_MS = 300;
 
 @Component({
   selector: 'app-employee-list',
@@ -30,6 +35,32 @@ export class EmployeeList implements OnInit {
   protected readonly selected = signal<Employee | undefined>(undefined);
   protected readonly initials = initials;
 
+  private readonly typed = new Subject<string>();
+  // Every list request goes through here. switchMap drops the answer to an older request,
+  // so a slow reply for "gar" can't overwrite the one for "garcia".
+  private readonly requests = new Subject<EmployeeFilters>();
+
+  constructor() {
+    this.requests
+      .pipe(
+        switchMap((filters) => this.service.list(filters)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((page) => this.page.set(page));
+
+    this.typed
+      .pipe(
+        debounceTime(TYPING_PAUSE_MS),
+        map((text) => text.trim()),
+        // An empty box shows everyone again; one or two letters wait for more
+        filter((text) => text === '' || text.length >= MIN_SEARCH_LENGTH),
+        // Nothing to ask when the search is the one already shown ("ana " after "ana")
+        filter((text) => text !== (this.filters().search ?? '')),
+        takeUntilDestroyed(),
+      )
+      .subscribe((text) => this.applyFilter('search', text));
+  }
+
   ngOnInit() {
     this.insights.summary().subscribe((summary) => this.summary.set(summary));
     this.load();
@@ -38,6 +69,10 @@ export class EmployeeList implements OnInit {
   protected onSearch(event: Event, search: string) {
     event.preventDefault();
     this.applyFilter('search', search.trim());
+  }
+
+  protected onType(text: string) {
+    this.typed.next(text);
   }
 
   protected onFilter(name: keyof EmployeeFilters, event: Event) {
@@ -128,6 +163,6 @@ export class EmployeeList implements OnInit {
   }
 
   private load() {
-    this.service.list(this.filters()).subscribe((page) => this.page.set(page));
+    this.requests.next(this.filters());
   }
 }
