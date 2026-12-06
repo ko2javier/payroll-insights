@@ -6,7 +6,6 @@ import com.ko2.payroll.employee.Employee;
 import com.ko2.payroll.employee.JobTitle;
 import net.datafaker.Faker;
 
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -104,7 +103,7 @@ final class EmployeeGenerator {
         }
         Faker faker = fakers.computeIfAbsent(countryCode,
                 code -> new Faker(NAME_LOCALES.get(code), random));
-        return withoutAccents(faker.name().firstName() + " " + faker.name().lastName());
+        return faker.name().firstName() + " " + faker.name().lastName();
     }
 
     private String pick(List<String> names) {
@@ -114,12 +113,5 @@ final class EmployeeGenerator {
     private LocalDate hireDate() {
         long days = DATASET_DATE.toEpochDay() - FIRST_HIRE_DATE.toEpochDay();
         return FIRST_HIRE_DATE.plusDays(random.nextLong(days + 1));
-    }
-
-    // Plain letters only: Monica, not Mónica. NFD splits each letter from its accent; the
-    // German sharp s has no accent to split, so it becomes ss
-    private static String withoutAccents(String name) {
-        String decomposed = Normalizer.normalize(name.replace("ß", "ss"), Normalizer.Form.NFD);
-        return decomposed.replaceAll("\\p{M}", "");
     }
 }
