@@ -43,15 +43,15 @@ Salaries are stored as **integers in whole currency units**: annual gross pay do
 - Stack: Java + Spring Boot, SQLite, Angular.
 
 ## Out of scope (and why)
-- **Login and roles:** the brief has one persona. Auth adds work that answers none of the questions above. It would be the first thing to add before real use.
+- **Login and roles:** there is one persona, the HR Manager. Auth adds work that answers none of the questions above. It would be the first thing to add before real use.
 - **Payroll, taxes and deductions:** rules differ per country and are a different product. We work with gross salary only.
 - **Salary history / audit log:** useful for real HR, but it changes the data model (history tables). v1 overwrites the current salary, and a deleted employee is gone.
 - **Live exchange rates:** depends on an external service and makes figures change by themselves. Fixed rates are enough to compare.
 - **Median and percentiles:** more useful than the average for pay, but SQLite has no built-in function for them; they need window functions. First candidate for the next iteration.
-- **Excel import/export:** the seed covers the data load for this exercise. A real migration off Excel would need import first.
-- **Accent-insensitive name search:** SQLite's `lower()` only handles ASCII, so "jose" does not find "José". Improvement: a `search_name` column normalized in Java (NFD without marks, lower case with `Locale.ROOT`), computed on save and used by the search. Out of scope because the seed uses no accents and the impact on this exercise is minimal.
+- **Excel import/export:** the seed covers the data load for now. A real migration off Excel would need import first.
+- **Accent-insensitive name search:** SQLite's `lower()` only handles ASCII, so "jose" does not find "José". Improvement: a `search_name` column normalized in Java (NFD without marks, lower case with `Locale.ROOT`), computed on save and used by the search. Out of scope because the seed uses no accents and the impact is minimal.
 
 ## Non-functional
 - **Performance:** list and summary endpoints answer in under 300 ms with 10,000 rows on the deployed server. Pagination, filtering and grouping run in the database, with indexes on the filtered columns (country, department, job title).
 - **Tests:** written test-first. Validation is covered by plain unit tests. The summary queries live in SQL, so mocking the repository would test nothing: they are tested against a small fixed dataset in a throwaway SQLite database, where the expected figures can be worked out by hand. Fast and deterministic, never the 10,000-row seed.
-- **Delivery:** incremental commits that show the test-first cycle, deployed with Docker, AI prompts kept in `docs/prompts/`.
+- **Delivery:** incremental commits that show the test-first cycle, deployed with Docker.

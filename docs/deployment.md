@@ -5,8 +5,8 @@
 Only Docker is needed: no Java, no Node, no secrets.
 
 ```bash
-git clone <repository-url> salary-insights
-cd salary-insights
+git clone <repository-url> payroll-insights
+cd payroll-insights
 docker compose up --build
 ```
 
@@ -52,8 +52,8 @@ proxy that adds **TLS** and **basic authentication**. The compose file already b
 ### 1. Start the app on the server
 
 ```bash
-git clone <repository-url> salary-insights
-cd salary-insights
+git clone <repository-url> payroll-insights
+cd payroll-insights
 docker compose up --build -d
 curl -I http://127.0.0.1:8095     # 200 from the server itself
 ```
@@ -103,7 +103,7 @@ server {
     listen 80;
     server_name salary.example.com;
 
-    auth_basic           "Salary Insights";
+    auth_basic           "Payroll Insights";
     auth_basic_user_file /etc/nginx/.htpasswd-salary;
 
     location / {
@@ -136,7 +136,7 @@ From another machine, `http://<server-ip>:8095` must **not** answer: the port on
 ## Update to a new version
 
 ```bash
-cd salary-insights
+cd payroll-insights
 git pull
 docker compose up --build -d     # rebuilds the images; the volume and its data stay
 ```
@@ -148,18 +148,18 @@ The whole database is one SQLite file in the `salary-data` volume.
 ```bash
 # Back up (stop first so the file is not copied halfway through a write)
 docker compose stop backend
-docker run --rm -v salary-insights_salary-data:/data -v "$PWD":/backup alpine \
+docker run --rm -v payroll-insights_salary-data:/data -v "$PWD":/backup alpine \
   cp /data/salary.db /backup/salary-$(date +%F).db
 docker compose start backend
 
 # Restore
 docker compose stop backend
-docker run --rm -v salary-insights_salary-data:/data -v "$PWD":/backup alpine \
+docker run --rm -v payroll-insights_salary-data:/data -v "$PWD":/backup alpine \
   sh -c 'cp /backup/salary-YYYY-MM-DD.db /data/salary.db && chown 100:101 /data/salary.db'
 docker compose start backend
 ```
 
-The volume name starts with the folder the repository was cloned into (`salary-insights_` above);
+The volume name starts with the folder the repository was cloned into (`payroll-insights_` above);
 `docker volume ls` shows the exact name. The `chown` gives the file back to the backend's non-root
 user.
 

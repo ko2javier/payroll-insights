@@ -64,7 +64,7 @@ rounded to the nearest 100 units of local currency.
 
 Without these, one factor per country would make every job title keep the same ratio to the US, and Q5 would always show the same picture. With them, Q5 shows that how a country pays depends on the role.
 
-**These figures are order-of-magnitude estimates for a synthetic dataset, not sourced market data.** What matters for the exercise is that the shape is believable (managers above their teams, Germany above Spain, the US on top) and that the queries answer correctly, not that the numbers match a salary survey.
+**These figures are order-of-magnitude estimates for a synthetic dataset, not sourced market data.** What matters is that the shape is believable (managers above their teams, Germany above Spain, the US on top) and that the queries answer correctly, not that the numbers match a salary survey.
 
 ## Expected result
 

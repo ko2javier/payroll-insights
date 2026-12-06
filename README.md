@@ -1,18 +1,16 @@
-# Salary Insights
+# Payroll Insights
 
 A salary management tool for ACME's HR Manager: 10,000 employees in 7 countries, each paid in its own currency. It replaces a spreadsheet with one place to keep salary data correct and to answer, in a couple of clicks, questions like *"what do we pay engineers in Spain compared to Germany?"*
 
-**Live:** [salary-insights.ko2-oreilly.com](https://salary-insights.ko2-oreilly.com). It sits behind basic authentication; the credentials are shared with the reviewers separately.
-
-[![CI](https://github.com/ko2javier/salary-insights/actions/workflows/ci.yml/badge.svg)](https://github.com/ko2javier/salary-insights/actions/workflows/ci.yml)
+[![CI](https://github.com/ko2javier/payroll-insights/actions/workflows/ci.yml/badge.svg)](https://github.com/ko2javier/payroll-insights/actions/workflows/ci.yml)
 
 ## Run it
 
 Only Docker is needed: no Java, no Node, no secrets.
 
 ```bash
-git clone https://github.com/ko2javier/salary-insights.git
-cd salary-insights
+git clone https://github.com/ko2javier/payroll-insights.git
+cd payroll-insights
 docker compose up --build
 ```
 
@@ -84,7 +82,6 @@ backend/       Spring Boot API, Flyway migrations, seed
 frontend/      Angular app, nginx.conf, Dockerfile
 docs/
   decisions/   why the data, the salary bands, the seed and the performance work the way they do
-  prompts/     the prompts given to the AI assistant, verbatim, with an English translation
   deployment.md  running it on a VPS behind a reverse proxy with TLS and basic auth
 REQUIREMENTS.md  goal, the six questions, scope, assumptions, what is out of scope and why
 ```
@@ -94,7 +91,3 @@ REQUIREMENTS.md  goal, the six questions, scope, assumptions, what is out of sco
 - [REQUIREMENTS.md](REQUIREMENTS.md): scope, assumptions, and what was left out on purpose (login, salary history, live exchange rates, medians, accent-insensitive search), each with the reason.
 - [docs/decisions/](docs/decisions/): seed data, salary bands, seed execution, performance.
 - [docs/deployment.md](docs/deployment.md): deployment, backups, CI and possible improvements, such as continuous deployment.
-
-## Use of AI
-
-This project was built pairing with an AI assistant. The prompts that shaped it are kept verbatim in [docs/prompts/](docs/prompts/), in the order of the work, with an English translation. Personal questions and side topics unrelated to the project (my own server's certificates, for example) are left out.

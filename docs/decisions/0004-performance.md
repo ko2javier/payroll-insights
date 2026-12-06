@@ -4,7 +4,7 @@
 **Status:** accepted
 **Requirement:** [REQUIREMENTS.md](../../REQUIREMENTS.md), *Non-functional*: list and summary endpoints under 300 ms with 10,000 rows on the deployed server.
 
-The brief asks for performance considerations but gives no number. **300 ms is our own target**: below that, a click on a filter feels immediate.
+No performance figure was given. **300 ms is our own target**: below that, a click on a filter feels immediate.
 
 ## Decision
 
