@@ -136,14 +136,14 @@ class EmployeeGeneratorTest {
     }
 
     @Test
-    void namesHaveNoAccents() {
+    void namesKeepTheirAccents() {
         // Given
         EmployeeGenerator generator = new EmployeeGenerator(new Random(SEED), COUNTRIES);
 
         // When
         List<Employee> employees = generator.generate(10_000);
 
-        // Then
-        assertThat(employees).extracting(Employee::fullName).allMatch(name -> name.matches("\\p{ASCII}+"));
+        // Then: José, Müller and Ramírez are written as they are; the search ignores the accents
+        assertThat(employees).extracting(Employee::fullName).anyMatch(name -> !name.matches("\\p{ASCII}+"));
     }
 }

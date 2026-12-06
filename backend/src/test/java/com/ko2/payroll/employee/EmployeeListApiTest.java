@@ -92,6 +92,32 @@ class EmployeeListApiTest {
     }
 
     @Test
+    void searchFindsAccentedNamesWithoutTypingTheAccents() {
+        // Given
+        save("José Pérez", JobTitle.HR_MANAGER, "ES", 50_000);
+
+        // When
+        MvcTestResult response = mvc.get().uri("/api/employees").param("search", "jose perez").exchange();
+
+        // Then
+        assertThat(response).bodyJson().extractingPath("$.content[*].fullName")
+                .asArray().containsExactly("José Pérez");
+    }
+
+    @Test
+    void searchWithAccentsFindsNamesWrittenWithoutThem() {
+        // Given
+        String garciaWithAnAccent = "GARCÍA";
+
+        // When
+        MvcTestResult response = mvc.get().uri("/api/employees").param("search", garciaWithAnAccent).exchange();
+
+        // Then
+        assertThat(response).bodyJson().extractingPath("$.content[*].fullName")
+                .asArray().containsExactly("Ana Garcia");
+    }
+
+    @Test
     void secondPageHoldsWhatDidNotFitOnTheFirst() {
         // Given
         String secondPageOfTwo = "/api/employees?page=1&size=2";
