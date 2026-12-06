@@ -41,7 +41,12 @@ const engineering: UsdStats = {
   totalPayrollUsd: 308178714,
 };
 
-const unitedStates: LocalStats = { ...local('US', 'USD', 104545, 104545), headcount: 2480 };
+const unitedStates: LocalStats = {
+  ...local('US', 'USD', 104545, 104545),
+  headcount: 2480,
+  minSalaryUsd: 80000,
+  maxSalaryUsd: 140000,
+};
 
 const summary = {
   headcount: 10001,
@@ -51,15 +56,16 @@ const summary = {
   totalPayrollUsd: 602688723,
 };
 
-// Germany with a median and a middle half that differ from its average
+// Germany with a spread of salaries. With the US, the country table runs from 40,000 to 140,000 USD,
+// so every 1,000 USD is 1% of the bar.
 const germany: LocalStats = {
   ...local('DE', 'EUR', 50000, 55995),
-  p25Salary: 42000,
-  medianSalary: 48000,
-  p75Salary: 56000,
-  p25SalaryUsd: 47036,
-  medianSalaryUsd: 53755,
-  p75SalaryUsd: 62714,
+  medianSalary: 53576,
+  minSalaryUsd: 40000,
+  p25SalaryUsd: 50000,
+  medianSalaryUsd: 60000,
+  p75SalaryUsd: 70000,
+  maxSalaryUsd: 90000,
 };
 
 describe('Insights', () => {
@@ -74,6 +80,11 @@ describe('Insights', () => {
   function text(selector: string): string {
     const found = fixture.nativeElement.querySelector(selector) as HTMLElement | null;
     return found?.textContent?.trim() ?? '';
+  }
+
+  function germanyRow(): HTMLElement {
+    const rows = [...fixture.nativeElement.querySelectorAll('#by-country tbody tr')] as HTMLElement[];
+    return rows.find((tr) => tr.querySelector('.badge')?.textContent?.trim() === 'DE')!;
   }
 
   function choose(selector: string, value: string) {
@@ -142,7 +153,8 @@ describe('Insights', () => {
     expect(text('.page-title h2')).toBe('Insights');
     expect(text('[data-kpi=headcount]')).toContain('10,001');
     expect(text('[data-kpi=payroll]')).toContain('$602,688,723');
-    expect(text('[data-kpi=average]')).toContain('$60,263');
+    expect(text('[data-kpi=median]')).toContain('$58,940');
+    expect(text('[data-kpi=median]')).toContain('average $60,263');
     expect(text('[data-kpi=largest]')).toContain('United States');
     expect(text('[data-kpi=largest]')).toContain('2,480');
   });
@@ -193,26 +205,38 @@ describe('Insights', () => {
     expect(lines).toEqual(['$55,995', '€50,000']);
   });
 
-  it('shows the median and the middle half of each country, USD on top', () => {
+  it('shows the median of each country, USD on top', () => {
     // Then
-    const rows = [...fixture.nativeElement.querySelectorAll('#by-country tbody tr')] as HTMLElement[];
-    const row = rows.find((tr) => tr.querySelector('.badge')?.textContent?.trim() === 'DE')!;
-    const lines = (cell: string) =>
-      [...row.querySelectorAll(`td.${cell} span`)].map((span) => span.textContent?.replace(/\s+/g, ' ').trim());
-    expect(lines('median')).toEqual(['$53,755', '€48,000']);
-    expect(lines('middle')).toEqual(['$47,036 – $62,714', '€42,000 – €56,000']);
+    const median = germanyRow().querySelector('td.median') as HTMLElement;
+    const lines = [...median.querySelectorAll('span')].map((span) => span.textContent?.trim());
+    expect(lines).toEqual(['$60,000', '€53,576']);
   });
 
-  it('shows the median and the middle half of each department in USD', () => {
-    // Then
-    const engineeringRow = text('#by-department tbody');
-    expect(engineeringRow).toContain('$74,480');
-    expect(engineeringRow).toContain('$56,210 – $101,350');
+  it('draws the range of each country on a scale shared by the whole table', () => {
+    // Then: 40,000 USD is the left edge and 140,000 the right one
+    const range = germanyRow().querySelector('td .range') as HTMLElement;
+    const style = (part: string) => (range.querySelector(`.${part}`) as HTMLElement).style;
+    expect([style('whisker').left, style('whisker').width]).toEqual(['0%', '50%']);
+    expect([style('box').left, style('box').width]).toEqual(['10%', '20%']);
+    expect(style('median').left).toBe('20%');
   });
 
-  it('gives the company median next to the average', () => {
+  it('gives the exact figures of a range to screen readers and on hover', () => {
     // Then
-    expect(text('[data-kpi=average]')).toContain('median $58,940');
+    const range = germanyRow().querySelector('td .range') as HTMLElement;
+    const label = 'Min $40,000 · 25th percentile $50,000 · median $60,000 · 75th percentile $70,000 · max $90,000';
+    expect(range.getAttribute('aria-label')).toBe(label);
+    expect(range.getAttribute('title')).toBe(label);
+  });
+
+  it('shows the median and the range of each department in USD', () => {
+    // Then
+    expect(text('#by-department tbody td.median')).toBe('$74,480');
+    expect(fixture.nativeElement.querySelector('#by-department tbody td .range')).not.toBeNull();
+  });
+
+  it('closes the tables with the company median', () => {
+    // Then
     expect(text('#by-country tfoot')).toContain('$58,940');
     expect(text('#by-department tfoot')).toContain('$58,940');
   });

@@ -196,8 +196,8 @@ describe('EmployeeList', () => {
     // Then
     expect(element('[data-kpi=headcount]').textContent).toContain('10,001');
     expect(element('[data-kpi=countries]').textContent).toContain('7');
-    expect(element('[data-kpi=average]').textContent).toContain('$60,263');
-    expect(element('[data-kpi=average]').textContent).toContain('median $58,940');
+    expect(element('[data-kpi=median]').textContent).toContain('$58,940');
+    expect(element('[data-kpi=median]').textContent).toContain('average $60,263');
     expect(element('[data-kpi=payroll]').textContent).toContain('$602.7M');
   });
 
