@@ -22,7 +22,13 @@ const ana: Employee = {
   hireDate: '2021-03-15',
 };
 
-const summary = { headcount: 10001, countries: 7, averageSalaryUsd: 60263, totalPayrollUsd: 602688723 };
+const summary = {
+  headcount: 10001,
+  countries: 7,
+  averageSalaryUsd: 60263,
+  medianSalaryUsd: 58940,
+  totalPayrollUsd: 602688723,
+};
 
 function pageOf(content: Employee[], page = 0, totalPages = 1): EmployeePage {
   return { content, page, size: 20, totalElements: content.length, totalPages };
@@ -191,6 +197,7 @@ describe('EmployeeList', () => {
     expect(element('[data-kpi=headcount]').textContent).toContain('10,001');
     expect(element('[data-kpi=countries]').textContent).toContain('7');
     expect(element('[data-kpi=average]').textContent).toContain('$60,263');
+    expect(element('[data-kpi=average]').textContent).toContain('median $58,940');
     expect(element('[data-kpi=payroll]').textContent).toContain('$602.7M');
   });
 

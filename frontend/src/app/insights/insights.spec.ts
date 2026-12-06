@@ -139,6 +139,7 @@ describe('Insights', () => {
 
   it('shows the company KPIs and the largest market', () => {
     // Then
+    expect(text('.page-title h2')).toBe('Insights');
     expect(text('[data-kpi=headcount]')).toContain('10,001');
     expect(text('[data-kpi=payroll]')).toContain('$602,688,723');
     expect(text('[data-kpi=average]')).toContain('$60,263');
