@@ -60,6 +60,16 @@ class LoginOverHttpTest {
     }
 
     @Test
+    void behindTheHttpsProxyTheCsrfCookieIsSecureToo() throws Exception {
+        // When: the request comes through nginx, which ends HTTPS and says so in X-Forwarded-Proto
+        HttpResponse<String> me = http.send(request("/api/auth/me").header("X-Forwarded-Proto", "https").GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        // Then: the server knows it was HTTPS, so the token's cookie is only ever sent over HTTPS
+        assertThat(setCookie(me, "XSRF-TOKEN")).contains("Secure");
+    }
+
+    @Test
     void anAnonymousVisitorGetsNoSession() throws Exception {
         // When
         HttpResponse<String> me = http.send(request("/api/auth/me").GET().build(), HttpResponse.BodyHandlers.ofString());
