@@ -1,6 +1,12 @@
+// Same spacing as the employee form's card
 .login {
   max-width: 380px;
-  margin: 3rem auto;
+  margin: 4rem auto;
+  padding: 1.5rem 2rem 2rem;
+}
+
+h2 {
+  margin: 0 0 1.25rem;
 }
 
 form {
@@ -14,14 +20,18 @@ label {
   font-weight: 600;
 }
 
+button[type='submit'] {
+  margin-top: 0.5rem;
+}
+
 .error {
   margin: 0;
   color: var(--danger);
 }
 
 .demo {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
   border-top: 1px solid var(--line);
   color: var(--muted);
 
