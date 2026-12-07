@@ -14,10 +14,13 @@
   }
 </ng-template>
 
-<!-- One row's salaries on the scale of its table: line from min to max, box from the 25th to the
-     75th percentile, tick on the median. The exact figures go to screen readers and to the hover. -->
+<!-- One row's salaries: the range in short form, the middle half underneath, and a thin bar on the
+     scale of its table (line from min to max, box from the 25th to the 75th percentile, tick on the
+     median) to compare rows at a glance. The exact figures go to screen readers and to the hover. -->
 <ng-template #rangeBar let-row="row" let-rows="rows">
   @let bar = range(row, rows);
+  <span class="extremes">{{ thousands(row.minSalaryUsd) }} – {{ thousands(row.maxSalaryUsd) }}</span>
+  <span class="middle">Middle 50%: {{ thousands(row.p25SalaryUsd) }} – {{ thousands(row.p75SalaryUsd) }}</span>
   <span class="range" role="img" [attr.aria-label]="bar.label" [attr.title]="bar.label">
     <span class="whisker" [style.left.%]="bar.whiskerLeft" [style.width.%]="bar.whiskerWidth"></span>
     <span class="box" [style.left.%]="bar.boxLeft" [style.width.%]="bar.boxWidth"></span>
@@ -36,8 +39,8 @@
       <span class="box" style="left: 30%; width: 35%"></span>
       <span class="median" style="left: 45%"></span>
     </span>
-    Range: the line runs from the lowest salary to the highest, the box holds the middle half, the tick is
-    the median. Every row of a table shares the same USD scale.
+    Range: lowest to highest salary. The box is the middle half, the tick the median; every row of a table
+    shares the same scale.
   </p>
 </header>
 
@@ -89,7 +92,7 @@
           <th class="amount">Headcount</th>
           <th class="amount">Median</th>
           <th class="amount">Average</th>
-          <th>Range</th>
+          <th>Range (USD)</th>
           <th class="amount">Total payroll</th>
         </tr>
       </thead>
@@ -107,7 +110,7 @@
             <td class="amount average">
               <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: row.averageSalary, usd: row.averageSalaryUsd, currency: row.currency }" />
             </td>
-            <td>
+            <td class="range-cell">
               <ng-container *ngTemplateOutlet="rangeBar; context: { row, rows: byCountry() }" />
             </td>
             <td class="amount payroll">
@@ -161,7 +164,7 @@
           <th class="amount">Headcount</th>
           <th class="amount">Median</th>
           <th class="amount">Average</th>
-          <th>Range</th>
+          <th>Range (USD)</th>
           <th class="amount">Total payroll</th>
         </tr>
       </thead>
@@ -177,7 +180,7 @@
             <td class="amount average">
               <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: row.averageSalary, usd: row.averageSalaryUsd, currency: row.currency }" />
             </td>
-            <td>
+            <td class="range-cell">
               <ng-container *ngTemplateOutlet="rangeBar; context: { row, rows: byJobTitle() }" />
             </td>
             <td class="amount payroll">
@@ -201,7 +204,7 @@
             <td class="amount average">
               <ng-container *ngTemplateOutlet="localAndUsd; context: { amount: total.averageSalary, usd: total.averageSalaryUsd, currency: total.currency }" />
             </td>
-            <td>
+            <td class="range-cell">
               <ng-container *ngTemplateOutlet="rangeBar; context: { row: total, rows: byJobTitle() }" />
             </td>
             <td class="amount payroll">
@@ -230,7 +233,7 @@
           <th class="amount">Headcount</th>
           <th class="amount">Median</th>
           <th class="amount">Average</th>
-          <th>Range</th>
+          <th>Range (USD)</th>
           <th>Share of payroll</th>
           <th class="amount">Total payroll</th>
         </tr>
@@ -242,7 +245,7 @@
             <td class="amount">{{ row.headcount | number }}</td>
             <td class="amount median">{{ row.medianSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
             <td class="amount average">{{ row.averageSalaryUsd | currency: 'USD' : 'symbol' : '1.0-0' }}</td>
-            <td>
+            <td class="range-cell">
               <ng-container *ngTemplateOutlet="rangeBar; context: { row, rows: byDepartment() }" />
             </td>
             <td class="share">

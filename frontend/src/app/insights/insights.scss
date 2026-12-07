@@ -56,11 +56,32 @@ td.median {
   font-weight: 700;
 }
 
+// Range cell: the figures first, the bar underneath to compare rows
+.range-cell {
+  min-width: 170px;
+
+  .extremes {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .middle {
+    display: block;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .range {
+    margin-top: 0.4rem;
+  }
+}
+
+// A thin bar: it compares, the figures above it say how much
 .range {
   position: relative;
   display: block;
-  min-width: 160px;
-  height: 14px;
+  height: 8px;
 
   span {
     position: absolute;
@@ -68,26 +89,24 @@ td.median {
 
   // Minimum to maximum
   .whisker {
-    top: 6px;
+    top: 3px;
     height: 2px;
-    background: var(--muted);
+    background: #cbd5e1;
   }
 
   // 25th to 75th percentile; never thinner than a line, even when both are the same
   .box {
-    top: 2px;
-    height: 10px;
+    top: 1px;
+    height: 6px;
     min-width: 2px;
     border-radius: 3px;
     background: #93c5fd;
-    border: 1px solid var(--primary);
-    box-sizing: border-box;
   }
 
   .median {
     top: 0;
     width: 2px;
-    height: 14px;
+    height: 8px;
     margin-left: -1px;
     background: var(--ink);
   }

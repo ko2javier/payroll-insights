@@ -7,6 +7,12 @@ import { CompanySummary, LocalStats, UsdStats } from './insights.model';
 import { InsightsService } from './insights.service';
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const USD_THOUSANDS = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  maximumFractionDigits: 0,
+});
 
 // Positions in % of the bar width, and the figures in words
 interface RangeBar {
@@ -99,6 +105,11 @@ export class Insights implements OnInit {
 
   protected departmentOf(jobTitle: string): string {
     return this.catalog()?.jobTitles.find((title) => title.name === jobTitle)?.department ?? '';
+  }
+
+  // Range figures in whole thousands, $74K: a range is read at a glance, and the hover has the exact ones
+  protected thousands(amount: number): string {
+    return USD_THOUSANDS.format(amount);
   }
 
   // Where each mark of a range bar goes, as a % of the bar. The scale runs from the lowest salary in the
