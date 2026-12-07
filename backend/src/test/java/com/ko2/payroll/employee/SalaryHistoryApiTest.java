@@ -1,5 +1,6 @@
 package com.ko2.payroll.employee;
 
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,6 +29,9 @@ class SalaryHistoryApiTest {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Test
     void aNewEmployeeStartsWithTheirStartingSalary() {
@@ -101,6 +105,8 @@ class SalaryHistoryApiTest {
 
         // When
         mvc.delete().uri(employee).with(csrf()).exchange();
+        // The test's transaction is still open: send Hibernate's pending DELETE before asking with SQL
+        entityManager.flush();
 
         // Then
         assertThat(jdbc.sql("SELECT count(*) FROM salary_change WHERE employee_id = :id")

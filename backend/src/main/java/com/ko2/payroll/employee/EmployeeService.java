@@ -12,19 +12,24 @@ import org.springframework.data.jpa.domain.JpaSort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @Transactional
 public class EmployeeService {
 
     private final EmployeeRepository employees;
     private final CountryRepository countries;
+    private final SalaryHistory history;
 
-    EmployeeService(EmployeeRepository employees, CountryRepository countries) {
+    EmployeeService(EmployeeRepository employees, CountryRepository countries, SalaryHistory history) {
         this.employees = employees;
         this.countries = countries;
+        this.history = history;
     }
 
-    public EmployeeResponse create(EmployeeRequest request) {
+    // changedBy: the user behind the request, for the salary history
+    public EmployeeResponse create(EmployeeRequest request, String changedBy) {
         if (employees.existsByEmailIgnoreCase(request.email())) {
             throw new FieldConflictException("email", "email already in use: " + request.email());
         }
@@ -35,7 +40,15 @@ public class EmployeeService {
                 country(request.countryCode()),
                 request.annualSalary(),
                 request.hireDate());
-        return EmployeeResponse.from(employees.save(employee));
+        Employee saved = employees.save(employee);
+        history.record(saved, changedBy);
+        return EmployeeResponse.from(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SalaryChange> salaryHistory(int id) {
+        existing(id);
+        return history.of(id);
     }
 
     @Transactional(readOnly = true)
@@ -58,8 +71,11 @@ public class EmployeeService {
                 result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
     }
 
-    public EmployeeResponse update(int id, EmployeeRequest request) {
+    // Only a new amount or a new currency is a new salary; a new name or job title is not
+    public EmployeeResponse update(int id, EmployeeRequest request, String changedBy) {
         Employee employee = existing(id);
+        long salaryBefore = employee.annualSalary();
+        String currencyBefore = employee.country().currency();
         if (employees.existsByEmailIgnoreCaseAndIdNot(request.email(), id)) {
             throw new FieldConflictException("email", "email already in use: " + request.email());
         }
@@ -70,6 +86,9 @@ public class EmployeeService {
                 country(request.countryCode()),
                 request.annualSalary(),
                 request.hireDate());
+        if (employee.annualSalary() != salaryBefore || !employee.country().currency().equals(currencyBefore)) {
+            history.record(employee, changedBy);
+        }
         return EmployeeResponse.from(employee);
     }
 

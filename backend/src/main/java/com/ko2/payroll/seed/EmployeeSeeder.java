@@ -2,6 +2,7 @@ package com.ko2.payroll.seed;
 
 import com.ko2.payroll.country.CountryRepository;
 import com.ko2.payroll.employee.EmployeeRepository;
+import com.ko2.payroll.employee.SalaryHistory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,12 +22,14 @@ class EmployeeSeeder implements ApplicationRunner {
 
     private final EmployeeRepository employees;
     private final CountryRepository countries;
+    private final SalaryHistory history;
     private final int employeesToSeed;
 
-    EmployeeSeeder(EmployeeRepository employees, CountryRepository countries,
+    EmployeeSeeder(EmployeeRepository employees, CountryRepository countries, SalaryHistory history,
                    @Value("${seed.employees}") int employeesToSeed) {
         this.employees = employees;
         this.countries = countries;
+        this.history = history;
         this.employeesToSeed = employeesToSeed;
     }
 
@@ -38,6 +41,7 @@ class EmployeeSeeder implements ApplicationRunner {
         long start = System.currentTimeMillis();
         EmployeeGenerator generator = new EmployeeGenerator(new Random(SEED), countries.findAll());
         employees.saveAll(generator.generate(employeesToSeed));
+        history.recordStartingSalaries();
         log.info("Seeded {} employees in {} ms", employeesToSeed, System.currentTimeMillis() - start);
     }
 }

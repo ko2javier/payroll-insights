@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.security.Principal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/employees")
@@ -29,8 +31,8 @@ class EmployeeController {
 
     @PostMapping
     @PreAuthorize("hasRole('HR_MANAGER')")
-    ResponseEntity<EmployeeResponse> create(@Valid @RequestBody EmployeeRequest request) {
-        EmployeeResponse created = service.create(request);
+    ResponseEntity<EmployeeResponse> create(@Valid @RequestBody EmployeeRequest request, Principal user) {
+        EmployeeResponse created = service.create(request, user.getName());
         return ResponseEntity.created(URI.create("/api/employees/" + created.id())).body(created);
     }
 
@@ -52,8 +54,13 @@ class EmployeeController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('HR_MANAGER')")
-    EmployeeResponse update(@PathVariable int id, @Valid @RequestBody EmployeeRequest request) {
-        return service.update(id, request);
+    EmployeeResponse update(@PathVariable int id, @Valid @RequestBody EmployeeRequest request, Principal user) {
+        return service.update(id, request, user.getName());
+    }
+
+    @GetMapping("/{id}/salary-history")
+    List<SalaryChange> salaryHistory(@PathVariable int id) {
+        return service.salaryHistory(id);
     }
 
     @DeleteMapping("/{id}")
