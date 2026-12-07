@@ -1,0 +1,42 @@
+# Production on the VPS. GitHub Actions copies this file to ~/apps/payroll-insights on every deploy
+# and runs it with IMAGE_TAG set to the commit: the images come ready from ghcr.io, nothing is built
+# on the server. The secrets live in .env next to it, on the server only (DB_PASSWORD,
+# HR_MANAGER_PASSWORD), readable by root alone.
+services:
+  backend:
+    image: ghcr.io/ko2javier/payroll-insights-backend:${IMAGE_TAG:-latest}
+    # No ports: only the frontend's nginx reaches it
+    environment:
+      # The shared PostgreSQL 18 of the VPS, reached on the ko2-db network; one database per app
+      DB_URL: jdbc:postgresql://ko2-postgres:5432/payroll
+      DB_USER: payroll_app
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD missing in .env}
+      HR_MANAGER_PASSWORD: ${HR_MANAGER_PASSWORD:?HR_MANAGER_PASSWORD missing in .env}
+      JAVA_TOOL_OPTIONS: -Xmx384m
+    networks:
+      - default
+      - ko2-db
+    mem_limit: 512m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # The first start loads 10,000 employees before it answers
+      start_period: 90s
+
+  frontend:
+    image: ghcr.io/ko2javier/payroll-insights-frontend:${IMAGE_TAG:-latest}
+    # Only the server itself: the host's nginx adds HTTPS in front (payroll.ko2-oreilly.com)
+    ports:
+      - "127.0.0.1:8096:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  # Created by server-infrastructure; ko2-postgres lives in it
+  ko2-db:
+    external: true
