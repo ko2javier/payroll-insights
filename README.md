@@ -66,7 +66,7 @@ npx ng serve
 
 ```bash
 cd backend && ./gradlew test                 # 133 tests, needs Docker
-cd frontend && npx ng test --watch=false     # 92 tests
+cd frontend && npx ng test --watch=false     # 93 tests
 ```
 
 Written test-first: the history shows almost every feature as a `test:` commit in red followed by a `feat:` commit in green. The figures are computed in SQL, so mocking the repository would test nothing: they are tested against a small dataset in a throwaway PostgreSQL container, where the expected numbers can be worked out by hand. The 10,000-row seed is never used in tests.
