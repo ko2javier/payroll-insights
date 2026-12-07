@@ -31,7 +31,7 @@ Everything in the app exists to answer one of these questions ([REQUIREMENTS.md]
 | Q5 | One job title compared across countries | Insights → *By country*, choosing a job title | `GET /api/insights/countries?jobTitle=...` |
 | Q6 | Who works in a country / department / job title, sorted by salary | Employees: search, filters, sort and pages | `GET /api/employees?search&country&department&jobTitle&sort&page&size` |
 
-Employees are created, edited and removed from the same screen, by the HR manager only: `POST`, `PUT` and `DELETE /api/employees/{id}`. Validation errors come back as RFC 9457 problem details with one message per field, shown next to each field in the form.
+Employees are created, edited and removed from the same screen, by the HR manager only: `POST`, `PUT` and `DELETE /api/employees/{id}`. Every salary change is kept with its currency, date and author, and shown in the employee panel: `GET /api/employees/{id}/salary-history` ([0008](docs/decisions/0008-salary-history.md)). Validation errors come back as RFC 9457 problem details with one message per field, shown next to each field in the form.
 
 **Currencies.** Salaries are stored in each country's currency, as whole units. Anything that mixes countries is shown in USD, converted employee by employee *before* aggregating (averaging first and converting later gives wrong results). Inside one country the app shows USD with the local amount underneath. Rates are fixed and stored in the database.
 
@@ -65,8 +65,8 @@ npx ng serve
 ## Tests
 
 ```bash
-cd backend && ./gradlew test                 # 126 tests, needs Docker
-cd frontend && npx ng test --watch=false     # 90 tests
+cd backend && ./gradlew test                 # 133 tests, needs Docker
+cd frontend && npx ng test --watch=false     # 92 tests
 ```
 
 Written test-first: the history shows almost every feature as a `test:` commit in red followed by a `feat:` commit in green. The figures are computed in SQL, so mocking the repository would test nothing: they are tested against a small dataset in a throwaway PostgreSQL container, where the expected numbers can be worked out by hand. The 10,000-row seed is never used in tests.
@@ -90,6 +90,6 @@ REQUIREMENTS.md  goal, the six questions, scope, assumptions, what is out of sco
 
 ## Decisions and limits
 
-- [REQUIREMENTS.md](REQUIREMENTS.md): scope, assumptions, and what was left out on purpose (salary history, live exchange rates), each with the reason.
-- [docs/decisions/](docs/decisions/): seed data, salary bands, seed execution, performance, PostgreSQL, accent-insensitive search, login.
+- [REQUIREMENTS.md](REQUIREMENTS.md): scope, assumptions, and what was left out on purpose (live exchange rates, payroll and taxes, Excel import), each with the reason.
+- [docs/decisions/](docs/decisions/): seed data, salary bands, seed execution, performance, PostgreSQL, accent-insensitive search, login, salary history.
 - [docs/deployment.md](docs/deployment.md): deployment, backups, CI and possible improvements, such as continuous deployment.

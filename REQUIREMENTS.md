@@ -23,6 +23,7 @@ Every feature below exists to answer one of these. Anything that doesn't is out 
 ## Scope (in)
 - **Login and roles:** the HR manager reads and changes everything; a public read-only demo account only reads ([0007](docs/decisions/0007-session-login.md)).
 - **Employee management:** create, edit and delete an employee (hard delete, confirmed in the UI). Validation: required fields, salary > 0, unique email, hire date not in the future, country / department / job title from the known lists.
+- **Salary history:** every salary an employee has had, with its currency, date and who set it, shown in the employee panel ([0008](docs/decisions/0008-salary-history.md)).
 - **Employee list:** search by name, ignoring case and accents ([0006](docs/decisions/0006-accent-insensitive-search.md)), filter by country, department and job title, sort by salary (in USD when no country is selected). Server-side pagination. *(Q6)*
 - **Salary insights:** min / max / average / median / 25th and 75th percentiles / headcount / total payroll grouped by country, department, and job title within a country. Calculated in SQL, not in application code. *(Q1–Q5)*
 - **Seed script:** reproducible load of 10,000 employees (fixed random seed) across at least five countries with different currencies, and the fixed lists of departments and job titles.
@@ -45,7 +46,6 @@ Salaries are stored as **integers in whole currency units**: annual gross pay do
 
 ## Out of scope (and why)
 - **Payroll, taxes and deductions:** rules differ per country and are a different product. We work with gross salary only.
-- **Salary history / audit log:** useful for real HR, but it changes the data model (history tables). v1 overwrites the current salary, and a deleted employee is gone.
 - **Live exchange rates:** depends on an external service and makes figures change by themselves. Fixed rates are enough to compare.
 - **Excel import/export:** the seed covers the data load for now. A real migration off Excel would need import first.
 
