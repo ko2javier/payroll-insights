@@ -39,21 +39,25 @@ browser ──► nginx (frontend container, port 80, published on 127.0.0.1:809
 
 - The backend publishes **no port**: only nginx can reach it. Swagger UI and `/actuator` are
   therefore not reachable from outside the containers.
-- The app and the API share one origin, so CORS plays no part in Docker. `CORS_ALLOWED_ORIGINS`
-  is only for development, when `ng serve` (port 4200) calls the backend on port 8080.
+- The app and the API share one origin, so there is no CORS: the session cookie and the CSRF token
+  rely on it. In development `ng serve` does the same with `proxy.conf.json`.
 - The backend runs as a non-root user, with `mem_limit: 512m` and a 384 MB heap.
 
 ## Deploy on a VPS behind a reverse proxy
 
-The app has no login of its own. On a server reachable from the internet, put it behind a reverse
-proxy that adds **TLS** and **basic authentication**. The compose file already binds the app to
-`127.0.0.1`, so the only way in from outside is through that proxy.
+The app has its own login ([0007](decisions/0007-session-login.md)). On a server reachable from the
+internet, put it behind a reverse proxy that adds **TLS**: the session cookie is `Secure`, so browsers
+only send it over HTTPS. The compose file already binds the app to `127.0.0.1`, so the only way in
+from outside is through that proxy.
 
 ### 1. Start the app on the server
 
 ```bash
 git clone <repository-url> payroll-insights
 cd payroll-insights
+# The HR manager's password, readable only by you; Compose reads .env on its own
+printf 'HR_MANAGER_PASSWORD=%s
+' "$(openssl rand -base64 18)" > .env && chmod 600 .env
 docker compose up --build -d
 curl -I http://127.0.0.1:8095     # 200 from the server itself
 ```
@@ -68,19 +72,10 @@ for the app.
 
 ### 3a. Option A: Caddy (TLS certificates are automatic)
 
-Create a password hash (it is never stored in plain text):
-
-```bash
-caddy hash-password            # type the password, copy the $2a$... hash
-```
-
 `/etc/caddy/Caddyfile`:
 
 ```caddyfile
 salary.example.com {
-    basic_auth {
-        hr-manager <paste-the-hash-here>
-    }
     reverse_proxy 127.0.0.1:8095
 }
 ```
@@ -92,8 +87,7 @@ sudo systemctl reload caddy
 ### 3b. Option B: nginx with Certbot
 
 ```bash
-sudo apt install nginx apache2-utils certbot python3-certbot-nginx
-sudo htpasswd -B -c /etc/nginx/.htpasswd-salary hr-manager    # asks for the password
+sudo apt install nginx certbot python3-certbot-nginx
 ```
 
 `/etc/nginx/sites-available/salary`:
@@ -102,9 +96,6 @@ sudo htpasswd -B -c /etc/nginx/.htpasswd-salary hr-manager    # asks for the pas
 server {
     listen 80;
     server_name salary.example.com;
-
-    auth_basic           "Payroll Insights";
-    auth_basic_user_file /etc/nginx/.htpasswd-salary;
 
     location / {
         proxy_pass http://127.0.0.1:8095;
@@ -125,8 +116,8 @@ sudo certbot --nginx -d salary.example.com      # adds TLS and the redirect to h
 ### 4. Check it
 
 ```bash
-curl -I https://salary.example.com                  # 401: the password is required
-curl -I -u hr-manager https://salary.example.com    # 200 after typing the password
+curl -I https://salary.example.com                  # 200: the app, which opens on the login page
+curl -I https://salary.example.com/api/employees     # 401: no data without a session
 ```
 
 From another machine, `http://<server-ip>:8095` must **not** answer: the port only listens on

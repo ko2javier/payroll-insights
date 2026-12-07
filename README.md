@@ -14,7 +14,9 @@ cd payroll-insights
 docker compose up --build
 ```
 
-Open **http://localhost:8095**. The first start loads 10,000 reproducible employees (fixed random seed) before the app answers; restarts keep the data.
+Open **http://localhost:8095** and log in with **demo / demo**, a read-only account. The first start loads 10,000 reproducible employees (fixed random seed) before the app answers; restarts keep the data.
+
+To edit as well, give the HR manager a password: `HR_MANAGER_PASSWORD=<choose one> docker compose up --build`, then log in as `hr-manager`. Without it there is only the read-only account ([0007 — Login](docs/decisions/0007-session-login.md)).
 
 ## What it answers
 
@@ -29,7 +31,7 @@ Everything in the app exists to answer one of these questions ([REQUIREMENTS.md]
 | Q5 | One job title compared across countries | Insights → *By country*, choosing a job title | `GET /api/insights/countries?jobTitle=...` |
 | Q6 | Who works in a country / department / job title, sorted by salary | Employees: search, filters, sort and pages | `GET /api/employees?search&country&department&jobTitle&sort&page&size` |
 
-Employees are created, edited and removed from the same screen: `POST`, `PUT` and `DELETE /api/employees/{id}`. Validation errors come back as RFC 9457 problem details with one message per field, shown next to each field in the form.
+Employees are created, edited and removed from the same screen, by the HR manager only: `POST`, `PUT` and `DELETE /api/employees/{id}`. Validation errors come back as RFC 9457 problem details with one message per field, shown next to each field in the form.
 
 **Currencies.** Salaries are stored in each country's currency, as whole units. Anything that mixes countries is shown in USD, converted employee by employee *before* aggregating (averaging first and converting later gives wrong results). Inside one country the app shows USD with the local amount underneath. Rates are fixed and stored in the database.
 
@@ -37,7 +39,7 @@ Employees are created, edited and removed from the same screen: `POST`, `PUT` an
 
 | Layer | Technology |
 |---|---|
-| Backend | Java 21, Spring Boot 4, Spring Data JPA for the employees, `JdbcClient` and plain SQL for the figures, Flyway |
+| Backend | Java 21, Spring Boot 4, Spring Security (session login, roles, CSRF), Spring Data JPA for the employees, `JdbcClient` and plain SQL for the figures, Flyway |
 | Database | PostgreSQL 18 ([why](docs/decisions/0005-postgresql.md)) |
 | Frontend | Angular 22 (standalone components, signals, zoneless), reactive forms |
 | Tests | JUnit 5, AssertJ, MockMvc and Testcontainers (real PostgreSQL); Vitest for Angular |
@@ -48,26 +50,26 @@ Employees are created, edited and removed from the same screen: `POST`, `PUT` an
 Requires Java 21 and Node 22.
 
 ```bash
-# Backend on http://localhost:8080 (Swagger UI at /swagger-ui.html)
+# Backend on http://localhost:8080, against a local PostgreSQL (DB_URL, DB_USER, DB_PASSWORD)
 cd backend
-./gradlew bootRun
+HR_MANAGER_PASSWORD=<choose one> ./gradlew bootRun
 
-# Frontend on http://localhost:4200, calling the backend above
+# Frontend on http://localhost:4200
 cd frontend
 npm ci
 npx ng serve
 ```
 
-In development the browser calls the backend on another port, so the backend allows the origin in `cors.allowed-origins` (`http://localhost:4200` by default). In Docker both share one origin and CORS plays no part.
+`ng serve` forwards `/api/` to the backend (`proxy.conf.json`), so the app and the API share one origin, as behind nginx in Docker. The session cookie and the CSRF token rely on that; there is no CORS.
 
 ## Tests
 
 ```bash
-cd backend && ./gradlew test                 # 110 tests, needs Docker
-cd frontend && npx ng test --watch=false     # 67 tests
+cd backend && ./gradlew test                 # 126 tests, needs Docker
+cd frontend && npx ng test --watch=false     # 90 tests
 ```
 
-Written test-first: the history shows each feature as a `test:` commit in red followed by a `feat:` commit in green. The figures are computed in SQL, so mocking the repository would test nothing: they are tested against a small dataset in a throwaway PostgreSQL container, where the expected numbers can be worked out by hand. The 10,000-row seed is never used in tests.
+Written test-first: the history shows almost every feature as a `test:` commit in red followed by a `feat:` commit in green. The figures are computed in SQL, so mocking the repository would test nothing: they are tested against a small dataset in a throwaway PostgreSQL container, where the expected numbers can be worked out by hand. The 10,000-row seed is never used in tests.
 
 GitHub Actions runs the backend tests, the frontend tests and the production build on every push.
 
@@ -82,12 +84,12 @@ backend/       Spring Boot API, Flyway migrations, seed
 frontend/      Angular app, nginx.conf, Dockerfile
 docs/
   decisions/   why the data, the salary bands, the seed and the performance work the way they do
-  deployment.md  running it on a VPS behind a reverse proxy with TLS and basic auth
+  deployment.md  running it on a VPS behind a reverse proxy with TLS
 REQUIREMENTS.md  goal, the six questions, scope, assumptions, what is out of scope and why
 ```
 
 ## Decisions and limits
 
-- [REQUIREMENTS.md](REQUIREMENTS.md): scope, assumptions, and what was left out on purpose (login, salary history, live exchange rates), each with the reason.
-- [docs/decisions/](docs/decisions/): seed data, salary bands, seed execution, performance, PostgreSQL, accent-insensitive search.
+- [REQUIREMENTS.md](REQUIREMENTS.md): scope, assumptions, and what was left out on purpose (salary history, live exchange rates), each with the reason.
+- [docs/decisions/](docs/decisions/): seed data, salary bands, seed execution, performance, PostgreSQL, accent-insensitive search, login.
 - [docs/deployment.md](docs/deployment.md): deployment, backups, CI and possible improvements, such as continuous deployment.

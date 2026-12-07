@@ -21,6 +21,7 @@ Any figure that mixes countries (Q3, Q4 per department, Q5, and Q6 without a cou
 Every feature below exists to answer one of these. Anything that doesn't is out of scope.
 
 ## Scope (in)
+- **Login and roles:** the HR manager reads and changes everything; a public read-only demo account only reads ([0007](docs/decisions/0007-session-login.md)).
 - **Employee management:** create, edit and delete an employee (hard delete, confirmed in the UI). Validation: required fields, salary > 0, unique email, hire date not in the future, country / department / job title from the known lists.
 - **Employee list:** search by name, ignoring case and accents ([0006](docs/decisions/0006-accent-insensitive-search.md)), filter by country, department and job title, sort by salary (in USD when no country is selected). Server-side pagination. *(Q6)*
 - **Salary insights:** min / max / average / median / 25th and 75th percentiles / headcount / total payroll grouped by country, department, and job title within a country. Calculated in SQL, not in application code. *(Q1–Q5)*
@@ -43,7 +44,6 @@ Salaries are stored as **integers in whole currency units**: annual gross pay do
 - Stack: Java + Spring Boot, PostgreSQL ([0005](docs/decisions/0005-postgresql.md); the first version used SQLite), Angular.
 
 ## Out of scope (and why)
-- **Login and roles:** there is one persona, the HR Manager. Auth adds work that answers none of the questions above. It would be the first thing to add before real use.
 - **Payroll, taxes and deductions:** rules differ per country and are a different product. We work with gross salary only.
 - **Salary history / audit log:** useful for real HR, but it changes the data model (history tables). v1 overwrites the current salary, and a deleted employee is gone.
 - **Live exchange rates:** depends on an external service and makes figures change by themselves. Fixed rates are enough to compare.
