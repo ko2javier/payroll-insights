@@ -43,7 +43,7 @@ Employees are created, edited and removed from the same screen, by the HR manage
 | Database | PostgreSQL 18 ([why](docs/decisions/0005-postgresql.md)) |
 | Frontend | Angular 22 (standalone components, signals, zoneless), reactive forms |
 | Tests | JUnit 5, AssertJ, MockMvc and Testcontainers (real PostgreSQL); Vitest for Angular |
-| Delivery | Docker Compose (nginx serves Angular and forwards `/api/`), GitHub Actions CI |
+| Delivery | Docker Compose (nginx serves Angular and forwards `/api/`), GitHub Actions CI/CD: images to ghcr.io and a deploy to a VPS on every green push to `main` |
 
 ## Develop without Docker
 
@@ -71,7 +71,7 @@ cd frontend && npx ng test --watch=false     # 93 tests
 
 Written test-first: the history shows almost every feature as a `test:` commit in red followed by a `feat:` commit in green. The figures are computed in SQL, so mocking the repository would test nothing: they are tested against a small dataset in a throwaway PostgreSQL container, where the expected numbers can be worked out by hand. The 10,000-row seed is never used in tests.
 
-GitHub Actions runs the backend tests, the frontend tests and the production build on every push.
+GitHub Actions runs the backend tests, the frontend tests and the production build on every push; on `main` it then builds both images and deploys them ([CI/CD](docs/deployment.md#cicd)).
 
 ## Performance
 

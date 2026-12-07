@@ -146,20 +146,28 @@ docker compose exec -T db pg_restore -U payroll -d payroll --clean --if-exists <
 docker compose start backend
 ```
 
-## Continuous integration
+## CI/CD
 
-`.github/workflows/ci.yml` runs on every push and pull request:
+`.github/workflows/ci.yml`:
 
-- **Backend:** `./gradlew test` (JUnit, against PostgreSQL in a Testcontainers container).
-- **Frontend:** `npm ci`, `ng test` (Vitest) and the production `ng build`.
+- **On every push and pull request (CI):** backend tests (`./gradlew test`, JUnit against PostgreSQL
+  in Testcontainers) and frontend tests and production build (`npm ci`, `ng test`, `ng build`). A
+  failing backend run keeps its HTML test report as a downloadable artifact.
+- **On every push to `main` that passes them (CD):**
+  1. `images`: both images to `ghcr.io/ko2javier/payroll-insights-backend` and `-frontend`, tagged
+     `latest` and with the commit. The server never builds anything.
+  2. `deploy`: copies `deploy/compose.yml` to the server, logs in to `ghcr.io` with the run's
+     short-lived token, pulls the images of that commit, logs out, starts them, and waits for
+     `/api/auth/me` to answer 401 through the frontend's nginx: proof that Spring is up behind it.
+     Three minutes without it and the run fails, printing the backend's logs.
 
-A failing backend run keeps its HTML test report as a downloadable artifact.
+`deploy/compose.yml` is the production setup: the two images, the server's shared PostgreSQL
+(`ko2-postgres` on the `ko2-db` network, database `payroll`), and the app on `127.0.0.1:8096` behind
+the host's nginx. The secrets stay on the server, in `.env` next to it (`DB_PASSWORD`,
+`HR_MANAGER_PASSWORD`, mode 600). The repository needs three Actions secrets: `DEPLOY_HOST`,
+`DEPLOY_USER`, `DEPLOY_SSH_KEY`.
 
 ## Possible improvements
 
-- **Continuous deployment.** Today a new version reaches the server by hand (`git pull` and
-  `docker compose up --build -d`). The next step: CI builds both images, pushes them to a registry
-  tagged with the commit, and a deploy job pulls that exact tag on the server and waits for the
-  health check. Left out on purpose: it needs server credentials stored as repository secrets.
 - **Scheduled backups** (the `pg_dump` above, run by cron and copied off the server).
 
