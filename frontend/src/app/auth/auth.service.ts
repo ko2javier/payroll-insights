@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { catchError, Observable, of, tap, throwError } from 'rxjs';
+import { catchError, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { CurrentUser } from './auth.model';
@@ -31,8 +31,14 @@ export class AuthService {
     return this.http.post<CurrentUser>(`${this.url}/login`, form).pipe(tap((user) => this.user.set(user)));
   }
 
+  // Logging out also clears the CSRF cookie, and the next request may well be a login, which needs
+  // one: asking "who am I" again brings a fresh token (and a 401, since nobody is logged in now)
   logout(): Observable<void> {
-    return this.http.post<void>(`${this.url}/logout`, null).pipe(tap(() => this.forget()));
+    return this.http.post<void>(`${this.url}/logout`, null).pipe(
+      tap(() => this.forget()),
+      switchMap(() => this.refresh()),
+      map(() => undefined),
+    );
   }
 
   // The server no longer knows the session (it expired, or it restarted)

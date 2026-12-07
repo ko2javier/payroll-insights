@@ -69,9 +69,20 @@ describe('AuthService', () => {
     service.logout().subscribe();
     const request = http.expectOne(`${API}/auth/logout`);
     request.flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne(`${API}/auth/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
 
     // Then
     expect(request.request.method).toBe('POST');
+    expect(service.user()).toBeNull();
+  });
+
+  it('asks for a new CSRF token after logging out, so the next login is not refused', () => {
+    // Given: logging out also clears the CSRF cookie on the server's side
+    service.logout().subscribe();
+    http.expectOne(`${API}/auth/logout`).flush(null, { status: 204, statusText: 'No Content' });
+
+    // When / Then: "who am I" answers 401 and brings a fresh token for the login form
+    http.expectOne(`${API}/auth/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
     expect(service.user()).toBeNull();
   });
 
