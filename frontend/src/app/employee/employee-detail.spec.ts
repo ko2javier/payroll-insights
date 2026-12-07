@@ -8,7 +8,8 @@ import { provideTestCatalog } from '../catalog/catalog.testing';
 import { LocalStats } from '../insights/insights.model';
 import { InsightsService } from '../insights/insights.service';
 import { EmployeeDetail } from './employee-detail';
-import { Employee } from './employee.model';
+import { Employee, SalaryChange } from './employee.model';
+import { EmployeeService } from './employee.service';
 
 const ana: Employee = {
   id: 7,
@@ -44,9 +45,16 @@ const softwareEngineersInGermany: LocalStats = {
   totalPayrollUsd: 167985,
 };
 
+// A raise in 2026 on top of the salary she was hired with
+const HISTORY: SalaryChange[] = [
+  { annualSalary: 50000, currency: 'EUR', changedAt: '2026-12-01T10:15:00Z', changedBy: 'hr-manager' },
+  { annualSalary: 45000, currency: 'EUR', changedAt: '2024-01-15T00:00:00Z', changedBy: 'initial load' },
+];
+
 describe('EmployeeDetail', () => {
   let fixture: ComponentFixture<EmployeeDetail>;
   let byJobTitleIn: ReturnType<typeof vi.fn>;
+  let salaryHistory: ReturnType<typeof vi.fn>;
 
   function text(selector: string): string {
     const found = fixture.nativeElement.querySelector(selector) as HTMLElement | null;
@@ -59,6 +67,7 @@ describe('EmployeeDetail', () => {
   }
 
   beforeEach(async () => {
+    salaryHistory = vi.fn().mockReturnValue(of(HISTORY));
     byJobTitleIn = vi.fn().mockReturnValue(
       of([{ ...softwareEngineersInGermany, name: 'HR Manager' }, softwareEngineersInGermany]),
     );
@@ -69,12 +78,46 @@ describe('EmployeeDetail', () => {
         provideTestCatalog(),
         provideTestAuth(),
         { provide: InsightsService, useValue: { byJobTitleIn } },
+        { provide: EmployeeService, useValue: { salaryHistory } },
       ],
     });
     fixture = TestBed.createComponent(EmployeeDetail);
     fixture.componentRef.setInput('employee', ana);
     fixture.detectChanges();
     await fixture.whenStable();
+  });
+
+  it('lists the salary history, newest first, with the change and who made it', () => {
+    // Then
+    expect(salaryHistory).toHaveBeenCalledWith(ana.id);
+    const rows = [...fixture.nativeElement.querySelectorAll('.history li')].map((row: HTMLElement) =>
+      row.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain('€50,000');
+    expect(rows[0]).toContain('+11.1%');
+    expect(rows[0]).toContain('hr-manager');
+    expect(rows[0]).toContain('Dec 1, 2026');
+    expect(rows[1]).toContain('€45,000');
+    expect(rows[1]).toContain('Starting salary');
+  });
+
+  it('does not compare two salaries in different currencies', async () => {
+    // Given: moved from Spain to the United Kingdom
+    salaryHistory.mockReturnValue(
+      of([{ ...HISTORY[0], currency: 'GBP', annualSalary: 45000 }, HISTORY[1]]),
+    );
+
+    // When: the panel opens for another employee
+    fixture.componentRef.setInput('employee', { ...ana, id: ana.id + 1 });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // Then
+    const newest = fixture.nativeElement.querySelector('.history li') as HTMLElement;
+    expect(newest.textContent).toContain('£45,000');
+    expect(newest.textContent).toContain('New currency');
+    expect(newest.textContent).not.toContain('%');
   });
 
   it('offers the HR manager to edit and remove', () => {
@@ -93,6 +136,7 @@ describe('EmployeeDetail', () => {
         provideTestCatalog(),
         provideTestAuth(VIEWER),
         { provide: InsightsService, useValue: { byJobTitleIn } },
+        { provide: EmployeeService, useValue: { salaryHistory } },
       ],
     });
 

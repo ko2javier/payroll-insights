@@ -71,7 +71,7 @@ describe('EmployeeList', () => {
         provideRouter([]),
         provideTestCatalog(),
         provideTestAuth(),
-        { provide: EmployeeService, useValue: { list, delete: remove } },
+        { provide: EmployeeService, useValue: { list, delete: remove, salaryHistory: () => of([]) } },
         { provide: InsightsService, useValue: { summary: () => of(summary), byJobTitleIn: () => of([]) } },
       ],
     });
