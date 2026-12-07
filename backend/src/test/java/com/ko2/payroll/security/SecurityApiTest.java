@@ -6,7 +6,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,26 +79,6 @@ class SecurityApiTest {
 
         // Then
         assertThat(response).hasStatus(HttpStatus.FORBIDDEN);
-    }
-
-    @Test
-    void loggingInGivesANewSessionId() {
-        // Given: a session id an attacker could have planted before the login
-        MockHttpSession planted = new MockHttpSession();
-        String plantedId = planted.getId();
-
-        // When
-        MvcTestResult response = mvc.post().uri("/api/auth/login")
-                .with(csrf())
-                .session(planted)
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .param("username", "demo")
-                .param("password", "demo")
-                .exchange();
-
-        // Then
-        assertThat(response).hasStatus(HttpStatus.OK);
-        assertThat(response.getMvcResult().getRequest().getSession(false).getId()).isNotEqualTo(plantedId);
     }
 
     @Test

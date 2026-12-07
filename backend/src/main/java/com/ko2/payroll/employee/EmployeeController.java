@@ -2,6 +2,7 @@ package com.ko2.payroll.employee;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,6 +28,7 @@ class EmployeeController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('HR_MANAGER')")
     ResponseEntity<EmployeeResponse> create(@Valid @RequestBody EmployeeRequest request) {
         EmployeeResponse created = service.create(request);
         return ResponseEntity.created(URI.create("/api/employees/" + created.id())).body(created);
@@ -49,11 +51,13 @@ class EmployeeController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('HR_MANAGER')")
     EmployeeResponse update(@PathVariable int id, @Valid @RequestBody EmployeeRequest request) {
         return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('HR_MANAGER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable int id) {
         service.delete(id);

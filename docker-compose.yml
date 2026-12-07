@@ -24,6 +24,8 @@ services:
       DB_URL: jdbc:postgresql://db:5432/payroll
       DB_USER: payroll
       DB_PASSWORD: ${DB_PASSWORD:-payroll}
+      # No default on purpose: without it there is no HR manager, only the read-only demo user
+      HR_MANAGER_PASSWORD: ${HR_MANAGER_PASSWORD:-}
       JAVA_TOOL_OPTIONS: -Xmx384m
     depends_on:
       db:

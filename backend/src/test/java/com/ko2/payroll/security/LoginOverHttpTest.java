@@ -46,6 +46,49 @@ class LoginOverHttpTest {
                 .containsIgnoringCase("SameSite=Strict");
     }
 
+    @Test
+    void loggingInGivesANewSessionIdSoAPlantedOneIsWorthNothing() throws Exception {
+        // Given: an attacker logs in as demo and gets the victim's browser to use that session
+        String planted = sessionId(login("demo", "demo", null));
+
+        // When: the victim, with the planted session, logs in as the HR manager
+        HttpResponse<String> victim = login("hr-manager", "hr-secret", planted);
+
+        // Then: the HR manager's session is a new one, unknown to the attacker
+        assertThat(victim.statusCode()).isEqualTo(200);
+        assertThat(sessionId(victim)).isNotEqualTo(planted);
+    }
+
+    @Test
+    void anAnonymousVisitorGetsNoSession() throws Exception {
+        // When
+        HttpResponse<String> me = http.send(request("/api/auth/me").GET().build(), HttpResponse.BodyHandlers.ofString());
+
+        // Then: no server memory spent on visitors who haven't logged in
+        assertThat(me.headers().allValues("Set-Cookie")).noneMatch(cookie -> cookie.startsWith("JSESSIONID="));
+    }
+
+    // Logs in as the browser would: first a CSRF token, from the session if there is one, then the form
+    private HttpResponse<String> login(String username, String password, String sessionId) throws Exception {
+        HttpRequest.Builder me = request("/api/auth/me").GET();
+        if (sessionId != null) {
+            me.header("Cookie", "JSESSIONID=" + sessionId);
+        }
+        String csrfToken = cookieValue(http.send(me.build(), HttpResponse.BodyHandlers.ofString()), "XSRF-TOKEN");
+        String cookies = "XSRF-TOKEN=" + csrfToken + (sessionId != null ? "; JSESSIONID=" + sessionId : "");
+        return http.send(request("/api/auth/login")
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .header("Cookie", cookies)
+                        .header("X-XSRF-TOKEN", csrfToken)
+                        .POST(HttpRequest.BodyPublishers.ofString("username=" + username + "&password=" + password))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static String sessionId(HttpResponse<?> response) {
+        return cookieValue(response, "JSESSIONID");
+    }
+
     private HttpRequest.Builder request(String path) {
         return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
     }
