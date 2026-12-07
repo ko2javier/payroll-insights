@@ -221,6 +221,13 @@ describe('Insights', () => {
     expect(style('median').left).toBe('20%');
   });
 
+  it('writes each range in short form, with its middle half underneath, readable without the mouse', () => {
+    // Then
+    const cell = germanyRow().querySelector('td.range-cell') as HTMLElement;
+    expect(cell.querySelector('.extremes')?.textContent?.trim()).toBe('$40K – $90K');
+    expect(cell.querySelector('.middle')?.textContent?.trim()).toBe('Middle 50%: $50K – $70K');
+  });
+
   it('gives the exact figures of a range to screen readers and on hover', () => {
     // Then
     const range = germanyRow().querySelector('td .range') as HTMLElement;
