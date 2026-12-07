@@ -197,6 +197,51 @@ svg {
   }
 }
 
+.history {
+  margin-top: 1.5rem;
+
+  h3 {
+    margin: 0 0 0.75rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // Date, amount and change on one line; who changed it underneath
+  li {
+    display: grid;
+    grid-template-columns: 7rem 1fr auto;
+    gap: 0.15rem 1rem;
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .when,
+  .who {
+    color: var(--muted);
+  }
+
+  strong {
+    color: var(--ink);
+  }
+
+  .change {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .who {
+    grid-column: 2 / -1;
+    font-size: 0.8rem;
+  }
+}
+
 .panel-footer {
   display: flex;
   align-items: center;

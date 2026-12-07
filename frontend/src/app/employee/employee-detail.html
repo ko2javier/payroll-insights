@@ -61,6 +61,22 @@
       <dt>Hired</dt>
       <dd>{{ employee().hireDate | date: 'MMM y' }}</dd>
     </dl>
+
+    @if (history().length) {
+      <section class="history">
+        <h3>Salary history</h3>
+        <ol>
+          @for (salary of history(); track $index) {
+            <li>
+              <span class="when">{{ salary.changedAt | date: 'mediumDate' : 'UTC' }}</span>
+              <strong>{{ salary.annualSalary | currency: salary.currency : 'symbol' : '1.0-0' }}</strong>
+              <span class="change">{{ changeFrom($index) }}</span>
+              <span class="who">{{ salary.changedBy }}</span>
+            </li>
+          }
+        </ol>
+      </section>
+    }
   </div>
 
   @if (auth.canEdit()) {

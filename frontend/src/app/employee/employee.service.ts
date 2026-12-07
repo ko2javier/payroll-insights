@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { Employee, EmployeeFilters, EmployeePage, EmployeeRequest } from './employee.model';
+import { Employee, EmployeeFilters, EmployeePage, EmployeeRequest, SalaryChange } from './employee.model';
 
 const API = `${environment.apiUrl}/employees`;
 
@@ -32,6 +32,10 @@ export class EmployeeService {
 
   update(id: number, request: EmployeeRequest): Observable<Employee> {
     return this.http.put<Employee>(`${API}/${id}`, request);
+  }
+
+  salaryHistory(id: number): Observable<SalaryChange[]> {
+    return this.http.get<SalaryChange[]>(`${API}/${id}/salary-history`);
   }
 
   delete(id: number): Observable<void> {

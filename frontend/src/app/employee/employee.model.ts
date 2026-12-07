@@ -22,6 +22,14 @@ export interface EmployeeRequest {
   hireDate: string;
 }
 
+// One salary the employee has had, newest first. changedAt is an ISO instant (UTC).
+export interface SalaryChange {
+  annualSalary: number;
+  currency: string;
+  changedAt: string;
+  changedBy: string;
+}
+
 export interface EmployeePage {
   content: Employee[];
   page: number;

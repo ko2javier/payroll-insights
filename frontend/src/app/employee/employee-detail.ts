@@ -8,7 +8,8 @@ import { AuthService } from '../auth/auth.service';
 import { CatalogService } from '../catalog/catalog.service';
 import { LocalStats } from '../insights/insights.model';
 import { InsightsService } from '../insights/insights.service';
-import { Employee } from './employee.model';
+import { Employee, SalaryChange } from './employee.model';
+import { EmployeeService } from './employee.service';
 import { initials } from './initials';
 
 @Component({
@@ -20,6 +21,7 @@ import { initials } from './initials';
 })
 export class EmployeeDetail {
   private readonly insights = inject(InsightsService);
+  private readonly employees = inject(EmployeeService);
   protected readonly auth = inject(AuthService);
 
   readonly employee = input.required<Employee>();
@@ -48,6 +50,28 @@ export class EmployeeDetail {
       this.employee();
       this.confirmingRemove.set(false);
     });
+  }
+
+  // The employee's salaries, newest first; switchMap drops a late answer for the previous employee
+  protected readonly history = toSignal(
+    toObservable(this.employee).pipe(switchMap((employee) => this.employees.salaryHistory(employee.id))),
+    { initialValue: [] as SalaryChange[] },
+  );
+
+  // How each salary compares with the one before it. Two currencies can't be compared: 45,000 EUR
+  // and 45,000 GBP are not the same pay, and a rate would mix the raise with the exchange.
+  protected changeFrom(index: number): string {
+    const salaries = this.history();
+    const salary = salaries[index];
+    const before = salaries[index + 1];
+    if (!before) {
+      return 'Starting salary';
+    }
+    if (before.currency !== salary.currency) {
+      return 'New currency';
+    }
+    const percent = ((salary.annualSalary - before.annualSalary) / before.annualSalary) * 100;
+    return `${percent > 0 ? '+' : ''}${percent.toFixed(1)}%`;
   }
 
   protected countryName(): string {
