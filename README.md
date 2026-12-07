@@ -2,6 +2,8 @@
 
 A salary management tool for ACME's HR Manager: 10,000 employees in 7 countries, each paid in its own currency. It replaces a spreadsheet with one place to keep salary data correct and to answer, in a couple of clicks, questions like *"what do we pay engineers in Spain compared to Germany?"*
 
+**Live:** [payroll.ko2-oreilly.com](https://payroll.ko2-oreilly.com), log in with **demo / demo** (read only).
+
 [![CI](https://github.com/ko2javier/payroll-insights/actions/workflows/ci.yml/badge.svg)](https://github.com/ko2javier/payroll-insights/actions/workflows/ci.yml)
 
 ## Run it
