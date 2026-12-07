@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,6 +21,28 @@ class EmployeeSeederTest {
 
     @Autowired
     private EmployeeSeeder seeder;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Test
+    void eachSeededEmployeeStartsTheirSalaryHistoryOnTheDayTheyWereHired() {
+        // Given: the 25 employees seeded when the application started
+
+        // When
+        long withoutAStart = jdbc.sql("""
+                        SELECT count(*) FROM employee e
+                        WHERE NOT EXISTS (SELECT 1 FROM salary_change s
+                                          WHERE s.employee_id = e.id
+                                            AND s.annual_salary = e.annual_salary
+                                            AND s.changed_at = e.hire_date::timestamp AT TIME ZONE 'UTC')
+                        """)
+                .query(Long.class).single();
+
+        // Then
+        assertThat(jdbc.sql("SELECT count(*) FROM salary_change").query(Long.class).single()).isEqualTo(25);
+        assertThat(withoutAStart).isZero();
+    }
 
     @Test
     void seedsTheConfiguredNumberOfEmployeesWhenTheTableIsEmpty() {
