@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 
+import { provideTestAuth, VIEWER } from '../auth/auth.testing';
 import { provideTestCatalog } from '../catalog/catalog.testing';
 import { LocalStats } from '../insights/insights.model';
 import { InsightsService } from '../insights/insights.service';
@@ -63,12 +64,48 @@ describe('EmployeeDetail', () => {
     );
     TestBed.configureTestingModule({
       imports: [EmployeeDetail],
-      providers: [provideRouter([]), provideTestCatalog(), { provide: InsightsService, useValue: { byJobTitleIn } }],
+      providers: [
+        provideRouter([]),
+        provideTestCatalog(),
+        provideTestAuth(),
+        { provide: InsightsService, useValue: { byJobTitleIn } },
+      ],
     });
     fixture = TestBed.createComponent(EmployeeDetail);
     fixture.componentRef.setInput('employee', ana);
     fixture.detectChanges();
     await fixture.whenStable();
+  });
+
+  it('offers the HR manager to edit and remove', () => {
+    // Then
+    expect(fixture.nativeElement.querySelector('a[name=edit]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('button[name=remove]')).not.toBeNull();
+  });
+
+  it('only shows the figures to a viewer, with nothing to edit or remove', async () => {
+    // Given
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [EmployeeDetail],
+      providers: [
+        provideRouter([]),
+        provideTestCatalog(),
+        provideTestAuth(VIEWER),
+        { provide: InsightsService, useValue: { byJobTitleIn } },
+      ],
+    });
+
+    // When
+    fixture = TestBed.createComponent(EmployeeDetail);
+    fixture.componentRef.setInput('employee', ana);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // Then
+    expect(text('.salary')).toContain('$50,396');
+    expect(fixture.nativeElement.querySelector('a[name=edit]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('button[name=remove]')).toBeNull();
   });
 
   it('shows who the employee is and their salary in USD and in local currency', () => {

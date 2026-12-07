@@ -1,0 +1,28 @@
+<div class="card login">
+  <h2>Log in</h2>
+
+  <form (submit)="onSubmit($event, username.value, password.value)">
+    <label>
+      Username
+      <input #username name="username" autocomplete="username" required />
+    </label>
+
+    <label>
+      Password
+      <input #password name="password" type="password" autocomplete="current-password" required />
+    </label>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <button type="submit" [disabled]="sending()">Log in</button>
+  </form>
+
+  <aside class="demo">
+    <p>Try it: <strong>demo / demo</strong>, read only.</p>
+    <button name="demo" type="button" class="secondary" [disabled]="sending()" (click)="tryDemo()">
+      Use the demo account
+    </button>
+  </aside>
+</div>

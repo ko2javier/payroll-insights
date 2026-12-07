@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { afterEach, vi } from 'vitest';
 
+import { provideTestAuth } from '../auth/auth.testing';
 import { provideTestCatalog } from '../catalog/catalog.testing';
 import { InsightsService } from '../insights/insights.service';
 import { EmployeeList } from './employee-list';
@@ -69,6 +70,7 @@ describe('EmployeeList', () => {
       providers: [
         provideRouter([]),
         provideTestCatalog(),
+        provideTestAuth(),
         { provide: EmployeeService, useValue: { list, delete: remove } },
         { provide: InsightsService, useValue: { summary: () => of(summary), byJobTitleIn: () => of([]) } },
       ],

@@ -66,8 +66,26 @@ nav a.active {
   color: #fff;
 }
 
-.new {
+.session {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   margin-left: auto;
+}
+
+.user {
+  display: grid;
+  font-weight: 600;
+  text-align: right;
+
+  small {
+    color: #94a3b8;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+}
+
+.new {
   padding: 0.6rem 1.1rem;
   border-radius: 8px;
   background: var(--primary);

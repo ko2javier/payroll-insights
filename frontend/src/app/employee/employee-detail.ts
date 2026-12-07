@@ -4,6 +4,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { map, switchMap } from 'rxjs';
 
+import { AuthService } from '../auth/auth.service';
 import { CatalogService } from '../catalog/catalog.service';
 import { LocalStats } from '../insights/insights.model';
 import { InsightsService } from '../insights/insights.service';
@@ -19,6 +20,7 @@ import { initials } from './initials';
 })
 export class EmployeeDetail {
   private readonly insights = inject(InsightsService);
+  protected readonly auth = inject(AuthService);
 
   readonly employee = input.required<Employee>();
   readonly closed = output<void>();
