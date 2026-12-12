@@ -157,7 +157,9 @@ docker compose start backend
   1. `images`: both images to `ghcr.io/ko2javier/payroll-insights-backend` and `-frontend`, tagged
      `latest` and with the commit. The server never builds anything.
   2. `deploy`: copies `deploy/compose.yml` to the server, logs in to `ghcr.io` with the run's
-     short-lived token, pulls the images of that commit, logs out, starts them, and waits for
+     short-lived token into a temporary Docker config (deleted at the end, so nothing is left on
+     the server and the login other repos' deploys use is never touched), pulls the images of that
+     commit, starts them, and waits for
      `/api/auth/me` to answer 401 through the frontend's nginx: proof that Spring is up behind it.
      Three minutes without it and the run fails, printing the backend's logs.
 

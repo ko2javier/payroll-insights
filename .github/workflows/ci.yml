@@ -107,7 +107,13 @@ jobs:
           strip_components: 1
       - name: Pull the images and restart
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          # Passes the two variables above to the remote script (they are not
+          # pasted into the script text).
+          envs: GHCR_USER,GHCR_TOKEN
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -115,10 +121,16 @@ jobs:
             set -e
             cd ~/apps/payroll-insights
             export IMAGE_TAG=${{ github.sha }}
-            # The images stay private: log in with this run's short-lived token, pull, log out
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+            # The images stay private. BEFORE (until 12/12/2026) the VPS had one shared
+            # `docker login ghcr.io` in ~/.docker/config.json, and the `docker logout`
+            # that used to be here wiped it on 07/12/2026, breaking pharma's pull
+            # ("unauthorized"). NOW the login goes into a temporary DOCKER_CONFIG with
+            # this run's short-lived token, deleted at the end: nothing stays on the
+            # server, nothing shared is touched, and no repo can break another.
+            export DOCKER_CONFIG="$(mktemp -d)"
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             docker compose -f compose.yml pull
-            docker logout ghcr.io
             docker compose -f compose.yml up -d
 
             # 401 from "who am I" means the request crossed the frontend's nginx and reached Spring
